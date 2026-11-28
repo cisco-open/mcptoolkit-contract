@@ -370,12 +370,13 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 - \`--auth none\` - Do not attempt authentication (default)
 - \`--auth auto\` - Probe OAuth metadata and fall back to unauthenticated access when unavailable
 - \`--auth oauth\` - Require OAuth discovery and authentication
-- \`--oauth-scope <scope>\` - Request an additional scope (repeatable)
+- \`--oauth-scope <scope>\` - Request exactly these scopes (repeatable); overrides challenge and resource metadata selection
 - \`--oauth-resource <uri>\` - Override the discovered resource parameter
 - \`--oauth-callback-port <port>\` - Local callback listener port (default: 6274)
 - \`--oauth-callback-url <url>\` - Exact redirect URI; non-loopback URLs must use HTTPS
-- \`--oauth-client-id <id>\` - Use a pre-registered client instead of dynamic registration
-- \`--oauth-client-secret <secret>\` - Authenticate a confidential pre-registered client
+- \`--oauth-client-id <id>\` - Use a pre-registered client; required when the server has no dynamic client registration (accepts \`\${VAR}\`)
+- \`--oauth-client-secret <secret>\` - Confidential client secret; pass \`'\${VAR}'\` to keep it out of shell history and the process list
+- \`--oauth-client-secret-file <path>\` - Read the confidential client secret from a file
 
 OAuth requires browser interaction. The default redirect is \`http://127.0.0.1:6274/oauth/callback\`. If the implicit port is busy, dump retries a random loopback port up to three times. Providers requiring an exact redirect URI may need \`--oauth-callback-url\`; pair it with \`--oauth-callback-port\` when a tunnel forwards to a different local port.
 

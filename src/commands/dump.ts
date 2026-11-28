@@ -10,7 +10,8 @@ import { Command } from 'commander';
 import { writeFile, readFile } from 'node:fs/promises';
 import {
   loadConfigFromFile,
-  createConfigFromCLI
+  createConfigFromCLI,
+  interpolateEnvVars
 } from '../lib/config.js';
 import { ContractDumper } from '../lib/dumper.js';
 import { formatJSON, formatYAML, formatMarkdown } from '../lib/formatters.js';
@@ -98,6 +99,39 @@ function parseProtocol(value: string): CLIOptions['protocol'] {
   throw new ConfigurationError(
     `Invalid protocol mode: ${value}. Expected legacy, auto, or 2026-07-28`
   );
+}
+
+const ENV_REFERENCE = /\$\{[^}]+\}|\$[A-Z_][A-Z0-9_]*/;
+
+/**
+ * Resolve OAuth client credentials from ${VAR} references or a secret file
+ */
+async function resolveOAuthClientOptions(options: CLIOptions): Promise<void> {
+  if (options.oauthClientId) {
+    options.oauthClientId = interpolateEnvVars(options.oauthClientId);
+  }
+
+  if (options.oauthClientSecretFile) {
+    if (options.oauthClientSecret) {
+      throw new ConfigurationError('Use either --oauth-client-secret or --oauth-client-secret-file, not both');
+    }
+    const secret = (await readFile(options.oauthClientSecretFile, 'utf-8')).trim();
+    if (!secret) {
+      throw new ConfigurationError(`OAuth client secret file is empty: ${options.oauthClientSecretFile}`);
+    }
+    options.oauthClientSecret = secret;
+    return;
+  }
+
+  if (options.oauthClientSecret) {
+    if (!ENV_REFERENCE.test(options.oauthClientSecret)) {
+      console.error(
+        '[WARN] --oauth-client-secret received a literal value, which is visible in shell history and the process list. ' +
+        "Prefer --oauth-client-secret '${VAR}' or --oauth-client-secret-file <path>."
+      );
+    }
+    options.oauthClientSecret = interpolateEnvVars(options.oauthClientSecret);
+  }
 }
 
 function logImplicitAuthDefault(options: CLIOptions): void {
@@ -322,12 +356,13 @@ export function dumpCommand(): Command {
     .option('-v, --verbose', 'Show detailed debugging information', false)
     .option('--protocol <mode>', 'Protocol mode: legacy, auto, or 2026-07-28', parseProtocol, 'auto')
     .option('--auth <mode>', 'Authentication mode for HTTP/SSE: none, auto, or oauth (omitted => none)', 'none')
-    .option('--oauth-scope <scope>', 'Additional OAuth scope (repeatable)', collectScopes, [])
+    .option('--oauth-scope <scope>', 'Request exactly these OAuth scopes (repeatable); overrides the challenge and resource metadata selection', collectScopes, [])
     .option('--oauth-resource <uri>', 'Override OAuth resource value discovered from server')
     .option('--oauth-callback-port <port>', 'Local port to bind the OAuth callback listener (default: 6274)', parseNumber)
     .option('--oauth-callback-url <url>', 'Override the full OAuth redirect URI, e.g. https://tunnel.example.com/oauth/callback (non-loopback must use HTTPS)')
-    .option('--oauth-client-id <id>', 'Pre-registered OAuth client ID (overrides default)')
-    .option('--oauth-client-secret <secret>', 'Pre-registered OAuth client secret (for confidential clients)')
+    .option('--oauth-client-id <id>', 'Pre-registered OAuth client ID (overrides default; accepts ${VAR})')
+    .option('--oauth-client-secret <secret>', 'Pre-registered OAuth client secret (for confidential clients; accepts ${VAR})')
+    .option('--oauth-client-secret-file <path>', 'Read the pre-registered OAuth client secret from a file')
     .option('--skip-cors-check', 'Skip CORS support detection for HTTP/SSE transports', false)
     .option('--cors-origin <origin>', 'Origin header for CORS preflight testing (default: http://localhost:3000)', 'http://localhost:3000')
     .option('--page-size <number>', 'Request specific page size for pagination (hint to server, not guaranteed)', parseNumber)
@@ -371,12 +406,13 @@ OUTPUT
 PROTOCOL AND AUTHENTICATION
   --protocol <mode>             legacy, auto, or 2026-07-28 (default: "auto")
   --auth <mode>                 none, auto, or oauth (default: "none")
-  --oauth-scope <scope>         Request additional OAuth scope (repeatable)
+  --oauth-scope <scope>         Request exactly these OAuth scopes (repeatable)
   --oauth-resource <uri>        Override discovered OAuth resource parameter
   --oauth-callback-port <port>  Local OAuth callback port (default: 6274)
   --oauth-callback-url <url>    Override the full OAuth redirect URI
   --oauth-client-id <id>        Use a pre-registered OAuth client ID
-  --oauth-client-secret <secret> Use a confidential OAuth client secret
+  --oauth-client-secret <secret> Use a confidential OAuth client secret ('\${VAR}' keeps it out of argv)
+  --oauth-client-secret-file <path> Read the OAuth client secret from a file
 
 DIAGNOSTICS
   --skip-cors-check             Skip browser CORS support detection
@@ -405,6 +441,7 @@ For advanced workflows and behavior details:
           return;
         }
         
+        await resolveOAuthClientOptions(options);
         await runDump(options);
         process.exit(0);
       } catch (error) {

@@ -78,16 +78,37 @@ function createDiscovery(registrationEndpoint?: string, options: DiscoveryOption
 }
 
 describe('ClientRegistrar', () => {
-  it('returns static client identity when registration endpoint is absent', async () => {
+  it('fails before authorization when registration endpoint is absent and no client ID is given', async () => {
     const storage = new MemoryRegistrationStorage();
     const registrar = new ClientRegistrar(storage as unknown as ClientRegistrationStorage);
     const fetchMock = jest.fn();
     global.fetch = fetchMock as unknown as typeof global.fetch;
 
-    const identity = await registrar.resolve({ discovery: createDiscovery(), redirectUri: TEST_REDIRECT_URI });
+    const discovery = createDiscovery();
+    discovery.authorizationServer.client_id_metadata_document_supported = true;
+
+    await expect(registrar.resolve({ discovery, redirectUri: TEST_REDIRECT_URI }))
+      .rejects.toThrow(/https:\/\/login\.example\.com[\s\S]*--oauth-client-id[\s\S]*Client ID Metadata Documents/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(storage.keys()).toHaveLength(0);
+  });
+
+  it('uses the pre-registered client when registration endpoint is absent', async () => {
+    const storage = new MemoryRegistrationStorage();
+    const registrar = new ClientRegistrar(storage as unknown as ClientRegistrationStorage);
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as unknown as typeof global.fetch;
+
+    const identity = await registrar.resolve({
+      discovery: createDiscovery(),
+      redirectUri: TEST_REDIRECT_URI,
+      customClientId: 'OC-preregistered',
+      customClientSecret: 'secret'
+    });
 
     expect(identity.dynamic).toBe(false);
-    expect(identity.clientId).toBe(CLIENT_METADATA.clientId);
+    expect(identity.clientId).toBe('OC-preregistered');
+    expect(identity.tokenEndpointAuthMethod).toBe('client_secret_post');
     expect(identity.metadata.redirect_uris).toEqual([TEST_REDIRECT_URI]);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(storage.keys()).toHaveLength(0);

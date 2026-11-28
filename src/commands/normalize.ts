@@ -19,7 +19,7 @@ export function normalizeCommand(): Command {
     .description('Normalize MCP Description key order and serialization')
     .argument('<input>', 'Input MCP Description file (JSON or YAML)')
     .option('-f, --format <format>', 'Output serialization: json or yaml (default: infer from output path or input)')
-    .option('--key-order <order>', 'Key order: document, preserve, or sorted', 'document')
+    .option('--key-order <order>', 'Key order: document (MCP Description members; embedded JSON Schema key order kept), preserve, or sorted (all keys)', 'document')
     .option('-o, --output <path>', 'Output file path (default: stdout)')
     .option('-q, --quiet', 'Suppress status messages', false)
     .action(async (input: string, options: NormalizeOptions) => {
