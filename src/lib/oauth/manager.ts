@@ -368,23 +368,28 @@ export class OAuthManager {
 
   private resolveScopes(discovery: OAuthDiscoveryResult): string[] {
     if (this.options.oauthScope && this.options.oauthScope.length > 0) {
-      return normalizeScopes(this.options.oauthScope);
+      const scopes = normalizeScopes(this.options.oauthScope);
+      this.log(`Requesting OAuth scopes from --oauth-scope: ${scopes.join(' ')}`);
+      return scopes;
     }
 
     if (discovery.challengeScopes?.length) {
-      this.verbose(
-        `Using scopes from WWW-Authenticate challenge: ${discovery.challengeScopes.join(' ')}`
-      );
-      return normalizeScopes(discovery.challengeScopes);
+      const scopes = normalizeScopes(discovery.challengeScopes);
+      this.log(`Requesting OAuth scopes from WWW-Authenticate challenge: ${scopes.join(' ')}`);
+      return scopes;
     }
 
     const advertisedScopes = discovery.resource.scopes_supported;
     if (advertisedScopes && advertisedScopes.length > 0) {
-      this.verbose(`Using scopes from protected resource metadata: ${advertisedScopes.join(' ')}`);
-      return normalizeScopes(advertisedScopes);
+      const scopes = normalizeScopes(advertisedScopes);
+      this.log(
+        `Requesting all ${scopes.length} OAuth scope(s) from protected resource metadata: ${scopes.join(' ')}`
+      );
+      this.log('Use --oauth-scope to request a narrower set.');
+      return scopes;
     }
 
-    this.verbose('Authorization server did not advertise scopes; omitting scope parameter');
+    this.log('No OAuth scopes advertised; omitting scope parameter');
     return [];
   }
 

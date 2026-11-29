@@ -135,6 +135,32 @@ export interface Dump {
   }>;
 }
 
+/** JSON serialization with object keys sorted; array order is preserved. */
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v) => {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      return Object.fromEntries(
+        Object.keys(v).sort().map(k => [k, (v as Record<string, unknown>)[k]])
+      );
+    }
+    return v;
+  });
+}
+
+function jsonEqual(a: unknown, b: unknown): boolean {
+  return canonicalJson(a) === canonicalJson(b);
+}
+
+// JSON Schema enum is a set of allowed values; order does not change validation.
+function sameEnumValues(a: unknown, b: unknown): boolean {
+  if (!Array.isArray(a) || !Array.isArray(b)) {
+    return jsonEqual(a, b);
+  }
+  const left = new Set(a.map(canonicalJson));
+  const right = new Set(b.map(canonicalJson));
+  return left.size === right.size && [...left].every(v => right.has(v));
+}
+
 export class Differ {
   constructor(_options: DiffOptions = {}) {
     // Options will be used for future features like --detect-renames
@@ -329,7 +355,7 @@ export class Differ {
     }
 
     // Check tags change (enrichment field)
-    if (JSON.stringify(fromTool.tags || []) !== JSON.stringify(toTool.tags || [])) {
+    if (!jsonEqual(fromTool.tags || [], toTool.tags || [])) {
       changes.push({
         id: uuidv4(),
         category: 'tools',
@@ -355,7 +381,7 @@ export class Differ {
     }
 
     // Check outputSchema change (protocol field)
-    if (JSON.stringify(fromTool.outputSchema) !== JSON.stringify(toTool.outputSchema)) {
+    if (!jsonEqual(fromTool.outputSchema, toTool.outputSchema)) {
       changes.push({
         id: uuidv4(),
         category: 'tools',
@@ -368,7 +394,7 @@ export class Differ {
     }
 
     // Check responseExamples change (enrichment field)
-    if (JSON.stringify(fromTool.responseExamples || []) !== JSON.stringify(toTool.responseExamples || [])) {
+    if (!jsonEqual(fromTool.responseExamples || [], toTool.responseExamples || [])) {
       changes.push({
         id: uuidv4(),
         category: 'tools',
@@ -458,9 +484,7 @@ export class Differ {
 
         // Check enum values change
         if ((fromParam as any).enum || (toParam as any).enum) {
-          const fromEnum = JSON.stringify((fromParam as any).enum || []);
-          const toEnum = JSON.stringify((toParam as any).enum || []);
-          if (fromEnum !== toEnum) {
+          if (!sameEnumValues((fromParam as any).enum, (toParam as any).enum)) {
             changes.push({
               id: uuidv4(),
               category: 'tools',
@@ -475,9 +499,7 @@ export class Differ {
 
         // Check examples change (enrichment field)
         if ((fromParam as any).examples || (toParam as any).examples) {
-          const fromExamples = JSON.stringify((fromParam as any).examples || []);
-          const toExamples = JSON.stringify((toParam as any).examples || []);
-          if (fromExamples !== toExamples) {
+          if (!jsonEqual((fromParam as any).examples || [], (toParam as any).examples || [])) {
             changes.push({
               id: uuidv4(),
               category: 'tools',
@@ -774,7 +796,7 @@ export class Differ {
         }
 
         // Check tags change (enrichment field)
-        if (JSON.stringify(fromPrompt.tags || []) !== JSON.stringify(toPrompt.tags || [])) {
+        if (!jsonEqual(fromPrompt.tags || [], toPrompt.tags || [])) {
           changes.push({
             id: uuidv4(),
             category: 'prompts',
@@ -862,9 +884,7 @@ export class Differ {
 
         // Check examples change (enrichment field)
         if (fromArg.examples || toArg.examples) {
-          const fromExamples = JSON.stringify(fromArg.examples || []);
-          const toExamples = JSON.stringify(toArg.examples || []);
-          if (fromExamples !== toExamples) {
+          if (!jsonEqual(fromArg.examples || [], toArg.examples || [])) {
             changes.push({
               id: uuidv4(),
               category: 'prompts',
@@ -960,7 +980,7 @@ export class Differ {
         }
 
         // Check tags change (enrichment field)
-        if (JSON.stringify(fromResource.tags || []) !== JSON.stringify(toResource.tags || [])) {
+        if (!jsonEqual(fromResource.tags || [], toResource.tags || [])) {
           changes.push({
             id: uuidv4(),
             category: 'resources',
@@ -986,7 +1006,7 @@ export class Differ {
         }
 
         // Check contentExamples change (enrichment field)
-        if (JSON.stringify(fromResource.contentExamples || []) !== JSON.stringify(toResource.contentExamples || [])) {
+        if (!jsonEqual(fromResource.contentExamples || [], toResource.contentExamples || [])) {
           changes.push({
             id: uuidv4(),
             category: 'resources',
@@ -1055,7 +1075,7 @@ export class Differ {
         }
 
         // Check tags change (enrichment field)
-        if (JSON.stringify(fromTemplate.tags || []) !== JSON.stringify(toTemplate.tags || [])) {
+        if (!jsonEqual(fromTemplate.tags || [], toTemplate.tags || [])) {
           changes.push({
             id: uuidv4(),
             category: 'resourceTemplates',
@@ -1081,7 +1101,7 @@ export class Differ {
         }
 
         // Check contentExamples change (enrichment field)
-        if (JSON.stringify(fromTemplate.contentExamples || []) !== JSON.stringify(toTemplate.contentExamples || [])) {
+        if (!jsonEqual(fromTemplate.contentExamples || [], toTemplate.contentExamples || [])) {
           changes.push({
             id: uuidv4(),
             category: 'resourceTemplates',

@@ -55,8 +55,8 @@ export class ContractDumper {
         corsSupport = await this.client.detectCorsSupport();
       }
 
-      // Ping is not part of the modern protocol era.
-      const pingResult = protocolEra === 'legacy'
+      // Ping is an opt-in legacy diagnostic and is not sent to modern protocol eras.
+      const pingResult = this.client.getOptions().ping && protocolEra === 'legacy'
         ? await this.client.testPing()
         : undefined;
 

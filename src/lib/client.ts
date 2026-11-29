@@ -648,15 +648,19 @@ export class MCPClient {
       const startTime = Date.now();
       
       // Set timeout for ping request
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
       const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error('Ping timeout')), timeoutMs);
+        timeoutId = setTimeout(() => reject(new Error('Ping timeout')), timeoutMs);
       });
-      
+
       // Send ping request
       const pingPromise = this.client.ping();
-      
+
       // Race between ping and timeout
       await Promise.race([pingPromise, timeoutPromise]);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
       
       const latencyMs = Date.now() - startTime;
       

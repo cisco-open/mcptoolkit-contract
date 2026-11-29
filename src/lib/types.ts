@@ -334,16 +334,18 @@ export interface CLIOptions {
   auth?: 'auto' | 'oauth' | 'none'; // Authentication mode selection
   authSpecified?: boolean; // Whether --auth was explicitly provided on the command line
   browser?: boolean;       // Whether to auto-launch browser for OAuth flow (default true)
-  oauthScope?: string[];   // Additional OAuth scopes requested
+  oauthScope?: string[];   // Exact OAuth scopes to request (overrides challenge/PRM selection)
   oauthResource?: string;  // Override for OAuth resource parameter
   oauthCallbackPort?: number; // Override for local OAuth callback listener port (default: 6274)
   oauthCallbackUrl?: string;  // Override the full OAuth redirect URI (e.g. https://tunnel.example.com/oauth/callback); non-loopback URLs must use HTTPS
   oauthClientId?: string;  // Pre-registered OAuth client ID (overrides default)
   oauthClientSecret?: string; // Pre-registered OAuth client secret (for confidential clients)
+  oauthClientSecretFile?: string; // File containing the OAuth client secret
   validateSchema?: string; // Path to schema file for validation
   skipCorsCheck?: boolean; // Skip CORS detection (for dump command)
   corsOrigin?: string;     // Origin header for CORS preflight testing (default: http://localhost:3000)
   pageSize?: number;       // Hint for pagination page size (for testing/discovery)
+  ping?: boolean;          // Probe legacy MCP ping support (modern protocols do not send ping)
   protocol?: 'legacy' | 'auto' | '2026-07-28'; // MCP protocol negotiation mode
   selector?: string;       // Exact MCP Description validation/output selector
   toVersion?: string;

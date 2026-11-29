@@ -21,6 +21,7 @@ export interface AuthorizationServerMetadata {
   code_challenge_methods_supported?: string[];
   token_endpoint_auth_methods_supported?: string[];
   scopes_supported?: string[];
+  client_id_metadata_document_supported?: boolean;
 }
 
 export interface OAuthDiscoveryResult {

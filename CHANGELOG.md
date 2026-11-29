@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- toc -->
 
 - [[Unreleased]](#unreleased)
+- [[2.3.0] - 2026-11-28](#230---2026-11-28)
 - [[2.2.1] - 2026-11-20](#221---2026-11-20)
 - [[2.2.0] - 2026-11-17](#220---2026-11-17)
 - [[2.1.0-rc.2] - 2026-11-05](#210-rc2---2026-11-05)
@@ -39,6 +40,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- tocstop -->
 
 ## [Unreleased]
+
+## [2.3.0] - 2026-11-28
+
+### Added
+
+- `dump --oauth-client-secret-file <path>` reads a confidential client secret
+  from a file. `--oauth-client-id` and `--oauth-client-secret` now accept
+  `${VAR}` references, like `-H`. A literal `--oauth-client-secret` value
+  prints a warning, because it is visible in shell history and the process list.
+
+### Changed
+
+- `dump` now fails before opening the browser when the authorization server
+  does not offer dynamic client registration and no `--oauth-client-id` is
+  given. It previously fell back to a built-in client ID that such servers do
+  not recognize.
+- `dump` reports the OAuth scopes it requests, and their source, without `-v`.
+- Corrected the `--oauth-scope` help: the option sets the exact scopes to
+  request, replacing the challenge or resource metadata selection. It does not
+  add to them.
+
+### Fixed
+
+- `dump` no longer sends an MCP `ping` request by default. `--ping` opts into
+  a legacy-era compatibility and latency check; modern protocol eras never
+  receive a ping. The legacy ping timeout is now cancelled after success.
+- `diff` no longer reports changes when only the JSON key order differs in
+  `outputSchema`, examples, or tags. Reordered `enum` values are no longer
+  reported as a change. Previously, servers that serialize schemas
+  non-deterministically produced false breaking changes in `breaking`.
 
 ## [2.2.1] - 2026-11-20
 
@@ -675,7 +706,9 @@ This release consolidates pre-1.0 development into a single, stable v1.0 line. P
 - License: Apache-2.0
 - Repository: `github.com/cisco-open/mcptoolkit-contract`
 
-[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.1...v2.3.0
+[2.2.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.1.0-rc.2...v2.2.0
 [2.1.0-rc.2]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.1.0-rc.1...v2.1.0-rc.2
 [2.1.0-rc.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.0.5...v2.1.0-rc.1

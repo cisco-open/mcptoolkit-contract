@@ -80,7 +80,7 @@ describe('Agents Command Integration Tests', () => {
       const result = execSync(`${CLI_PATH} agents --command dump`).toString();
       
       // Single command should be focused, not include other commands
-      expect(result.length).toBeLessThan(7500);
+      expect(result.length).toBeLessThan(9000);
       expect(result.length).toBeGreaterThan(1500);
       
       // Should NOT contain other command names in headers

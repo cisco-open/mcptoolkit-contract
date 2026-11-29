@@ -56,7 +56,10 @@ export class ClientRegistrar {
                 const endpoint = options.discovery.authorizationServer.registration_endpoint;
 
                 if (!endpoint) {
-                        options.log?.('[INFO] Authorization server does not advertise dynamic client registration; using static client identity');
+                        if (!options.customClientId) {
+                                throw new ConfigurationError(this.missingClientMessage(options.discovery));
+                        }
+                        options.log?.('[INFO] Authorization server does not advertise dynamic client registration; using pre-registered client identity');
                         return this.staticIdentity(options.redirectUri, options.customClientId, options.customClientSecret);
                 }
 
@@ -95,6 +98,18 @@ export class ClientRegistrar {
                         return this.staticIdentity(options.redirectUri, options.customClientId, options.customClientSecret);
                 }
         }
+
+    private missingClientMessage(discovery: OAuthDiscoveryResult): string {
+        const issuer = discovery.authorizationServer.issuer;
+        const lines = [
+            `Authorization server ${issuer} does not support dynamic client registration, so it requires a pre-registered OAuth client.`,
+            'Register an application with the provider, then pass --oauth-client-id (and --oauth-client-secret for confidential clients).'
+        ];
+        if (discovery.authorizationServer.client_id_metadata_document_supported) {
+            lines.push('The server also supports Client ID Metadata Documents, which mcpcontract does not support yet.');
+        }
+        return lines.join('\n   ');
+    }
 
     private staticIdentity(redirectUri: string, customClientId?: string, customClientSecret?: string): ClientIdentity {
         const clientId = customClientId || CLIENT_METADATA.clientId;
