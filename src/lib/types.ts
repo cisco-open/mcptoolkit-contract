@@ -350,6 +350,7 @@ export interface CLIOptions {
   selector?: string;       // Exact MCP Description validation/output selector
   toVersion?: string;
   info?: string;           // Path to enrichment info file (for dump command)
+  report?: string;         // Write a machine-readable dump diagnostics report
 }
 
 // ============================================================================

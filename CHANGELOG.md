@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- toc -->
 
 - [[Unreleased]](#unreleased)
+- [[2.4.0-rc.1] - 2026-11-29](#240-rc1---2026-11-29)
 - [[2.3.0] - 2026-11-28](#230---2026-11-28)
 - [[2.2.1] - 2026-11-20](#221---2026-11-20)
 - [[2.2.0] - 2026-11-17](#220---2026-11-17)
@@ -40,6 +41,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- tocstop -->
 
 ## [Unreleased]
+
+## [2.4.0-rc.1] - 2026-11-29
+
+### Added
+
+- Added `discover`, a credential-free public MCP endpoint diagnostics command.
+  It inspects unauthenticated HTTP challenges, Protected Resource Metadata,
+  authorization server metadata, scopes, grants, PKCE support, and optional
+  evidence files with SHA-256 hashes. Supported output formats are text, JSON,
+  YAML, and Markdown.
+- Added `dump --report <path>` for a machine-readable or human-readable report
+  of the actual dump attempt, including runtime observations and capability
+  counts. The report is written on success and on failure and may use JSON,
+  YAML, or Markdown inferred from its file extension.
+- Added `discover --evidence-dir` and `--timeout` for reproducible public
+  discovery evidence. The command does not open a browser, register a client,
+  acquire a token, or require an MCP account.
+
+### Changed
+
+- `discover` is an RC command; it may evolve while public discovery coverage
+  expands for 2026-07-28 and legacy transports. It is intentionally public-only
+  in this release and does not run the MCP protocol initialization sequence.
 
 ## [2.3.0] - 2026-11-28
 
@@ -706,7 +730,8 @@ This release consolidates pre-1.0 development into a single, stable v1.0 line. P
 - License: Apache-2.0
 - Repository: `github.com/cisco-open/mcptoolkit-contract`
 
-[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.1...HEAD
+[2.4.0-rc.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.3.0...v2.4.0-rc.1
 [2.3.0]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.1.0-rc.2...v2.2.0

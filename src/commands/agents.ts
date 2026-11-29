@@ -78,7 +78,7 @@ mcpcontract agents --command breaking
 ## Key Parameters
 
 - \`--command <name>\` - Get help for specific command
-  - Available: dump, split, convert, project, normalize, migrate, validate, diff, breaking, changelog, compare, document, rules, completion
+  - Available: dump, discover, split, convert, project, normalize, migrate, validate, diff, breaking, changelog, compare, document, rules, completion
 - \`--workflows\` - Show all end-to-end workflows
 - \`--all\` - Output complete reference in single document
 
@@ -86,6 +86,9 @@ mcpcontract agents --command breaking
 
 **dump** - Extract capabilities from a live MCP server
 → Use when: You have a running MCP server and need to document its capabilities
+
+**discover** - Inspect public MCP endpoint and authorization information
+→ Use when: You need a readable report or evidence before secrets or an account are available
 
 **split** - Split large MCP descriptions into focused subsets
 → Use when: You have a large federation MCP description and need to organize it by category
@@ -359,6 +362,7 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 - \`--selector <id>\` - Pin output rules
 - \`--compact\` - Emit single-line JSON
 - \`--info <file>\` - Add contact, license, security, and other metadata from JSON/YAML
+- \`--report <file>\` - Write a dump diagnostics report; .json, .yaml/.yml, and .md/.markdown are supported; written even when the dump fails
 - \`--quiet\` - Suppress progress messages on stderr
 - \`--verbose\` - Show detailed connection diagnostics
 - \`--protocol <mode>\` - legacy, auto, or 2026-07-28 (default: auto)
@@ -446,6 +450,39 @@ Example dump.json structure:
 - Server may not implement all MCP features
 - Check server documentation for supported capabilities
 - Empty arrays are normal if server doesn't offer that capability type
+`;
+
+const DISCOVER_GUIDE = `# discover - Public MCP Connection Discovery
+
+## Purpose
+Run credential-free discovery for an MCP HTTP endpoint. It inspects the challenge,
+Protected Resource Metadata, authorization server metadata, scopes, and grants.
+It does not open an OAuth browser, perform Dynamic Client Registration, or use an access token.
+
+## Basic Usage
+\`\`\`bash
+mcpcontract discover --transport streamable-http --url https://mcp.example.com/mcp
+mcpcontract discover --url https://mcp.example.com/mcp --format json --output discovery.json
+mcpcontract discover --url https://mcp.example.com/mcp --evidence-dir ./evidence
+mcpcontract discover --transport sse --url https://mcp.example.com/sse
+\`\`\`\n
+## Key Parameters
+- \`--transport <type>\` - streamable-http (or http), or sse
+- \`--url <url>\` - MCP server URL
+- \`--header <header>\` - HTTP header, repeatable
+- \`--format <format>\` - text, json, yaml, or markdown
+- \`--output <file>\` - Report file; format may be inferred from .json, .yaml, or .md
+- \`--evidence-dir <dir>\` - Redacted evidence plus SHA256SUMS
+- \`--timeout <ms>\` - Per-request timeout (default 5000)
+
+## Exit Codes
+- 0 - Discovery completed with no error-level finding
+- 1 - Unreachable server or conform/metadata error
+- 2 - CLI or usage error
+
+## Next Steps
+1. Use the report's authorization servers and scopes to configure OAuth.
+2. Run \`mcpcontract dump\` for authenticated capability extraction.
 `;
 
 const SPLIT_GUIDE = `# split - Split Large MCP Descriptions into Subsets
@@ -1595,6 +1632,7 @@ export function agentsCommand(): Command {
         // Output all command guides
         const allGuides = [
           DUMP_GUIDE,
+          DISCOVER_GUIDE,
           SPLIT_GUIDE,
           CONVERT_GUIDE,
           PROJECT_GUIDE,
@@ -1636,6 +1674,7 @@ export function agentsCommand(): Command {
       if (options?.command) {
         const guides: Record<string, string> = {
           dump: DUMP_GUIDE,
+          discover: DISCOVER_GUIDE,
           split: SPLIT_GUIDE,
           convert: CONVERT_GUIDE,
           project: PROJECT_GUIDE,
