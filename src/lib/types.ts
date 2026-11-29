@@ -345,6 +345,7 @@ export interface CLIOptions {
   skipCorsCheck?: boolean; // Skip CORS detection (for dump command)
   corsOrigin?: string;     // Origin header for CORS preflight testing (default: http://localhost:3000)
   pageSize?: number;       // Hint for pagination page size (for testing/discovery)
+  ping?: boolean;          // Probe legacy MCP ping support (modern protocols do not send ping)
   protocol?: 'legacy' | 'auto' | '2026-07-28'; // MCP protocol negotiation mode
   selector?: string;       // Exact MCP Description validation/output selector
   toVersion?: string;

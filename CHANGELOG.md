@@ -63,6 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `dump` no longer sends an MCP `ping` request by default. `--ping` opts into
+  a legacy-era compatibility and latency check; modern protocol eras never
+  receive a ping. The legacy ping timeout is now cancelled after success.
 - `diff` no longer reports changes when only the JSON key order differs in
   `outputSchema`, examples, or tags. Reordered `enum` values are no longer
   reported as a change. Previously, servers that serialize schemas

@@ -365,6 +365,7 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 - \`--skip-cors-check\` - Skip CORS detection for network transports
 - \`--cors-origin <origin>\` - Origin used for CORS preflight (default: \`http://localhost:3000\`)
 - \`--page-size <number>\` - Send a page-size hint to exercise pagination; servers may ignore it
+- \`--ping\` - Probe ping support and latency only for legacy MCP protocol eras; never sent to modern protocols
 
 ### OAuth
 - \`--auth none\` - Do not attempt authentication (default)

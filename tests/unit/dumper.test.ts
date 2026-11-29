@@ -50,6 +50,50 @@ describe('ContractDumper', () => {
     if (flags.some((flag) => flag === '--compact')) expect(text.trimEnd()).toBe(JSON.stringify(JSON.parse(text)));
   });
 
+  it.each([
+    ['default on legacy', 'legacy', undefined, 0],
+    ['opt-in on legacy', 'legacy', true, 1],
+    ['opt-in on modern', 'modern', true, 0],
+  ] as const)('%s', async (_label, protocolEra, ping, expectedCalls) => {
+    const config: ServerConfig = {
+      name: 'ping-test',
+      transport: { type: 'stdio', command: 'server' },
+    };
+    const dumper = new ContractDumper(config, { ping });
+    const testPing = jest.fn().mockResolvedValue({ supported: true, latencyMs: 12 });
+    const client = {
+      connect: async () => undefined,
+      initialize: async () => ({
+        name: 'ping-test', version: '1.0.0', protocolVersion: '2025-06-18', capabilities: {},
+      }),
+      getProtocolEra: () => protocolEra,
+      getClientCapabilities: () => ({}),
+      getSessionId: () => undefined,
+      getSessionIdHeader: () => undefined,
+      getOptions: () => ({ skipCorsCheck: true, ping }),
+      testPing,
+      detectCorsSupport: async () => undefined,
+      listToolsComplete: async () => emptyPage(),
+      listResourcesComplete: async () => emptyPage(),
+      listResourceTemplatesComplete: async () => emptyPage(),
+      listPromptsComplete: async () => emptyPage(),
+      listRoots: async () => [],
+      close: async () => undefined,
+    } as unknown as MCPClient;
+
+    (dumper as unknown as { client: MCPClient }).client = client;
+    const dump = await dumper.dump();
+
+    expect(testPing).toHaveBeenCalledTimes(expectedCalls);
+    if (expectedCalls > 0) {
+      expect(dump.dumpDetails.dumpExecution.pingSupported).toBe(true);
+      expect(dump.dumpDetails.dumpExecution.pingLatencyMs).toBe(12);
+    } else {
+      expect(dump.dumpDetails.dumpExecution.pingSupported).toBeUndefined();
+      expect(dump.dumpDetails.dumpExecution.pingLatencyMs).toBeUndefined();
+    }
+  });
+
   it('uses the canonical session header when raw header inspection is unavailable', async () => {
     const config: ServerConfig = {
       name: 'miro',

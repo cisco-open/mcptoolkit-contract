@@ -366,6 +366,7 @@ export function dumpCommand(): Command {
     .option('--skip-cors-check', 'Skip CORS support detection for HTTP/SSE transports', false)
     .option('--cors-origin <origin>', 'Origin header for CORS preflight testing (default: http://localhost:3000)', 'http://localhost:3000')
     .option('--page-size <number>', 'Request specific page size for pagination (hint to server, not guaranteed)', parseNumber)
+    .option('--ping', 'Probe ping support for legacy MCP protocol eras (not sent for modern protocols)', false)
     .option('--to-version <version>', 'Output MCP Description format: 0.9.0 (default) or 0.8.0', DEFAULT_OUTPUT_VERSION)
     .option('--selector <selector>', 'Pin rules for the requested output format')
     .option('-i, --info <path>', 'Enrichment info file (JSON/YAML) — adds contact, license, security, and other metadata')
@@ -418,6 +419,7 @@ DIAGNOSTICS
   --skip-cors-check             Skip browser CORS support detection
   --cors-origin <origin>        Origin used for CORS testing (default: "http://localhost:3000")
   --page-size <number>          Page-size hint for pagination testing
+  --ping                        Probe ping support for legacy MCP eras (never sent to modern protocols)
   -h, --help                    Display help for command
 
 For advanced workflows and behavior details:

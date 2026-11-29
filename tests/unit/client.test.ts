@@ -17,6 +17,7 @@ const config: ServerConfig = {
 describe('MCPClient capability handling', () => {
   afterEach(() => {
     jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   it('does not call prompts/list when the server does not advertise prompts', async () => {
@@ -34,6 +35,18 @@ describe('MCPClient capability handling', () => {
       totalItems: 0
     });
     expect(listPrompts).not.toHaveBeenCalled();
+  });
+
+  it('clears the ping timeout after a successful ping', async () => {
+    jest.useFakeTimers();
+    const client = new MCPClient(config);
+    (client as any).connected = true;
+    (client as any).client = {
+      ping: jest.fn().mockResolvedValue({})
+    };
+
+    await expect(client.testPing(5000)).resolves.toEqual({ supported: true, latencyMs: 0 });
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it('reports the skipped prompts request only in verbose mode', async () => {
