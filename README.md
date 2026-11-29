@@ -3,7 +3,7 @@
 The `mcpcontract` CLI dumps capabilities from live MCP servers, and lets you create changelogs, detect breaking changes, and generate documentation.
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Status: release](https://img.shields.io/badge/status-2.3.0-brightgreen.svg)](CHANGELOG.md)
+[![Status: pre-release](https://img.shields.io/badge/status-2.4.0--rc.1-orange.svg)](CHANGELOG.md)
 [![Node.js: >=22.x](https://img.shields.io/badge/Node.js-%3E%3D22.x-brightgreen.svg)](https://nodejs.org/)
 [![mcpdesc](https://img.shields.io/badge/mcpdesc-0.9.0-blue.svg)](https://mcpdesc.org)
 
@@ -174,6 +174,73 @@ mcpcontract dump \
   --command "npx" \
   --args "-y" "@modelcontextprotocol/server-everything" \
   --output dump.json
+```
+
+## Discovery and Reports
+
+Use discovery when you need to understand how to connect, and use a dump report when you need to record what a real collection attempt observed.
+
+### `discover` - Public connection discovery
+
+`discover` runs a credential-free public pass over an HTTP or SSE endpoint. It is useful before an account, API key, or access token exists.
+
+It inspects:
+
+- unauthenticated `401`/`403` challenges and `WWW-Authenticate` values;
+- OAuth Protected Resource Metadata;
+- authorization server metadata;
+- supported scopes and grant types;
+- PKCE support;
+- client registration and registration endpoints;
+- redacted HTTP evidence, when `--evidence-dir` is requested.
+
+```bash
+mcpcontract discover \
+  --transport streamable-http \
+  --url "https://mcp.example.com/mcp"
+
+mcpcontract discover \
+  --transport streamable-http \
+  --url "https://mcp.example.com/mcp" \
+  --format json \
+  --output discovery.json \
+  --evidence-dir ./evidence
+```
+
+The public pass does not open a browser, perform Dynamic Client Registration, acquire a token, or initialize the MCP server. Authorization required is reported as a normal discovery outcome, not a secret-loading failure.
+
+**Key distinction:** `discover` answers “How can this server authenticate and connect?”
+
+### `dump --report` - Authenticated collection diagnostics
+
+`dump --report <path>` writes diagnostics from the actual dump attempt. It is a separate report file, not a change to the MCP Description dump.
+
+It records:
+
+- negotiated MCP protocol and transport;
+- session, CORS, ping, and pagination observations;
+- requested OAuth scopes and authentication mode;
+- capability counts and MCP Description validity;
+- output filename and hash when available;
+- failures and the failing stage, even when the dump cannot complete.
+
+```bash
+mcpcontract dump \
+  --config server-config.json \
+  --auth oauth \
+  --report ./reports/dump-report.json \
+  --output dump.json
+```
+
+The report path accepts an absolute or relative filename. Parent directories are created automatically. Format is inferred from the extension: `.json` for JSON, `.yaml` or `.yml` for YAML, and `.md` or `.markdown` for Markdown. Reports use owner-only file permissions and never include access tokens or OAuth secrets.
+
+**Key distinction:** `dump --report` answers “What happened when this CLI actually connected and collected capabilities?”
+
+Together, the commands split the workflow into a public discovery pass and an authenticated collection pass:
+
+```bash
+mcpcontract discover --url "https://mcp.example.com/mcp" --format json --output discovery.json
+mcpcontract dump --config server-config.json --auth oauth --report dump-report.json --output dump.json
 ```
 
 ### ✅ document - Generate documentation

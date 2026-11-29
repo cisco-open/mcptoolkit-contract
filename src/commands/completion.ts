@@ -297,8 +297,12 @@ _mcpcontract_completion() {
             if [[ "\${cur}" == --* ]]; then
                 # User typed --, show long options
                 case "\${cmd}" in
+                    discover)
+                        local opts="-t --transport -u --url -H --header -f --format -o --output --evidence-dir --timeout -q --quiet -h --help"
+                        COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
+                        ;;
                     dump)
-                        local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
+                        local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     split)
@@ -411,8 +415,12 @@ _mcpcontract_completion() {
                     *)
                         # Other commands show options to improve discoverability
                         case "\${cmd}" in
+                            discover)
+                                local opts="-t --transport -u --url -H --header -f --format -o --output --evidence-dir --timeout -q --quiet -h --help"
+                                COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
+                                ;;
                             dump)
-                                local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
+                                local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
                                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                                 ;;
                             diff)
@@ -483,6 +491,18 @@ _mcp_contract() {
             ;;
         args)
             case \$line[1] in
+                discover)
+                    _arguments \
+                        '(-t --transport)'{-t,--transport}'[Transport type]:type:(streamable-http sse)' \
+                        '(-u --url)'{-u,--url}'[Server URL]:url:' \
+                        '*'{-H,--header}'[HTTP header (repeatable)]:header:' \
+                        '(-f --format)'{-f,--format}'[Report format]:format:(text json yaml markdown)' \
+                        '(-o --output)'{-o,--output}'[Report output]:file:_files' \
+                        '--evidence-dir[Evidence directory]:dir:_directories' \
+                        '--timeout[Per-request timeout]:milliseconds:' \
+                        '(-q --quiet)'{-q,--quiet}'[Suppress report written status]' \
+                        '(-h --help)'{-h,--help}'[Show help]' \
+                    ;;
                 dump)
                     _arguments \\
                         '(-w --wizard)'{-w,--wizard}'[Launch interactive wizard]' \\
@@ -503,7 +523,9 @@ _mcp_contract() {
                         '--protocol[MCP protocol mode]:mode:(legacy auto 2026-07-28)' \
                         '--skip-cors-check[Skip CORS detection]' \\
                         '--cors-origin[CORS preflight origin]:origin:' \\
-                        '--page-size[Page size for pagination testing]:number:' \\                        '--ping[Probe ping support for legacy MCP eras]' \                        '--to-version[Output MCP Description format]:version:(0.8.0 0.9.0)' \\
+                        '--page-size[Page size for pagination testing]:number:' \
+                        '--ping[Probe ping support for legacy MCP eras]' \
+                        '--to-version[Output MCP Description format]:version:(0.8.0 0.9.0)' \
                         '--selector[Output rule selector]:selector:(${selectors})' \\
                         '--auth[Authentication mode]:mode:(none auto oauth)' \\
                         '--oauth-scope[Exact OAuth scope to request (repeatable)]:scope:' \\
@@ -514,6 +536,7 @@ _mcp_contract() {
                         '--oauth-client-secret[OAuth client secret]:secret:' \\
                         '--oauth-client-secret-file[File containing the OAuth client secret]:file:_files' \\
                         '(-i --info)'{-i,--info}'[Enrichment info file]:file:_files' \\
+                        '--report[Dump diagnostics report]:file:_files' \\
                         '(-h --help)'{-h,--help}'[Show help]' \\
                         '*:file:_files'
                     ;;
@@ -792,6 +815,14 @@ complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l skip-cors-check
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l cors-origin -d "CORS preflight origin"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l page-size -d "Page size for pagination testing"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l ping -d "Probe ping support for legacy MCP eras"
+complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -s t -l transport -d "Transport type" -a "streamable-http http sse"
+complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -s u -l url -d "MCP server URL"
+complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -s H -l header -d "HTTP header"
+complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -s f -l format -d "Report format" -a "text json yaml markdown"
+complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -s o -l output -d "Report output file" -F
+complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -l evidence-dir -d "Evidence directory" -F
+complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -l timeout -d "Per-request timeout"
+complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -s q -l quiet -d "Suppress report written status"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l to-version -d "Output MCP Description format" -a "0.8.0 0.9.0"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l selector -d "Output rule selector" -a "${selectors}"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l auth -d "Authentication mode" -a "none auto oauth"
@@ -803,6 +834,7 @@ complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-client-id
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-client-secret -d "OAuth client secret"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-client-secret-file -d "File containing the OAuth client secret" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -s i -l info -d "Enrichment info file" -F
+complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l report -d "Dump diagnostics report" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -s h -l help -d "Show help"
 
 # split command options

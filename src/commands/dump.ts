@@ -8,6 +8,8 @@
 
 import { Command } from 'commander';
 import { writeFile, readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import {
   loadConfigFromFile,
   createConfigFromCLI,
@@ -25,6 +27,7 @@ import { parseDocumentSource } from '../lib/mcpdesc-io.js';
 import { validateMcpDescription } from '@mcpdesc/validator';
 import { DEFAULT_OUTPUT_VERSION, resolveOutputSelection } from '../lib/mcpdesc-target.js';
 import { formatMcpDescriptionDiagnostic } from '../lib/mcpdesc-diagnostics.js';
+import { buildDumpReport, writeDumpReport } from '../lib/dump-report.js';
 
 // ANSI color codes
 const GREEN = '\x1b[32m';
@@ -90,6 +93,11 @@ function parseNumber(value: string): number {
     throw new ConfigurationError(`Expected a number value but received: ${value}`);
   }
   return parsed;
+}
+
+function packageVersion(): string {
+  const packageJson = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')) as { version: string };
+  return packageJson.version;
 }
 
 function parseProtocol(value: string): CLIOptions['protocol'] {
@@ -327,6 +335,22 @@ async function runDump(options: CLIOptions): Promise<void> {
     process.stdout.write(isYaml ? output : `${output}\n`);
   }
 
+  if (options.report) {
+    const report = buildDumpReport({
+      version: packageVersion(),
+      config,
+      authMode: options.auth ?? 'none',
+      dump,
+      mcpDescriptionValid: true,
+      mcpDescriptionVersion: mcpdesc.mcpdesc,
+      outputPath: options.output,
+      selectedScopes: options.oauthScope,
+      mcpDescriptionSha256: createHash('sha256').update(output).digest('hex')
+    });
+    await writeDumpReport(options.report, report);
+    log(`✓ Dump report written to: ${options.report}`, options);
+  }
+
   log('', options);
   log('✓ Dump completed successfully', options);
 }
@@ -370,6 +394,7 @@ export function dumpCommand(): Command {
     .option('--to-version <version>', 'Output MCP Description format: 0.9.0 (default) or 0.8.0', DEFAULT_OUTPUT_VERSION)
     .option('--selector <selector>', 'Pin rules for the requested output format')
     .option('-i, --info <path>', 'Enrichment info file (JSON/YAML) — adds contact, license, security, and other metadata')
+    .option('--report <path>', 'Write dump diagnostics report (JSON, YAML, or Markdown from file extension)')
     .configureHelp({
       formatHelp: (cmd, helper) => {
         return `Usage: ${helper.commandUsage(cmd)}
@@ -401,6 +426,7 @@ OUTPUT
   --selector <selector>         Pin output rules (default: maintained rules for the output format)
   --compact                     Emit compact JSON
   -i, --info <path>             Enrich output from a JSON/YAML metadata file
+  --report <path>               Write dump diagnostics report (JSON/YAML/Markdown)
   -q, --quiet                   Suppress progress messages
   -v, --verbose                 Show detailed diagnostics
 
@@ -447,6 +473,28 @@ For advanced workflows and behavior details:
         await runDump(options);
         process.exit(0);
       } catch (error) {
+        if (options.report) {
+          try {
+            const report = buildDumpReport({
+              version: packageVersion(),
+              config: {
+                name: options.serverName,
+                transport: {
+                  type: options.transport === 'stdio' ? 'stdio' : options.transport === 'sse' ? 'sse' : 'streamable-http',
+                  url: options.url,
+                  command: options.command
+                }
+              },
+              authMode: options.auth ?? 'none',
+              error,
+              mcpDescriptionValid: false,
+              selectedScopes: options.oauthScope
+            });
+            await writeDumpReport(options.report, report);
+          } catch (reportError) {
+            console.error(`\n⚠ Could not write dump report: ${(reportError as Error).message}`);
+          }
+        }
         handleError(error);
         process.exit(1);
       }
