@@ -196,6 +196,10 @@ silently redefine the format or patch a bundled historical schema.
 - **Do not silently diverge.** Report format defects upstream. Adopt a fixed,
   released schema or validator version rather than editing the format locally.
 
+For `@mcpdesc/compare` adoption, see the
+[comparison package decision](docs/maintainers/implementation/37-compare-package-adoption.md)
+before changing the CLI comparison engine.
+
 ## Adding a New Command
 
 ### 1. Create Command File
