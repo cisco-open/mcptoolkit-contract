@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createServer } from 'node:http';
 import { parseMcpDescriptionSource } from '@mcpdesc/core';
 import { ContractDumper } from '../../src/lib/dumper.js';
 import { dumpCommand } from '../../src/commands/dump.js';
@@ -130,6 +131,38 @@ describe('ContractDumper', () => {
     }
   });
 
+  it('identifies a prompt with an empty arguments array in validation errors', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'mcpcontract-invalid-capture-'));
+    const reportPath = join(directory, 'report.json');
+    jest.spyOn(ContractDumper.prototype, 'dump').mockResolvedValue({
+      version: '',
+      dumpDetails: {
+        toolName: 'test', toolVersion: '1.0.0', createdAt: '2026-11-29T00:00:00Z',
+        mcpServerConfig: { transport: 'stdio', command: 'server' }, dumpExecution: {},
+      },
+      serverInfo: { name: 'capture-test', version: '1.0.0', protocolVersion: '2026-07-28', capabilities: { prompts: {} } },
+      tools: [], resources: [], resourceTemplates: [], prompts: [{ name: 'no-args', arguments: [] }],
+    } as ContractDump);
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const exit = jest.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+
+    try {
+      await dumpCommand().parseAsync(['--transport', 'stdio', '--command', 'server', '--quiet', '--report', reportPath, '--report-capture'], { from: 'user' });
+
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(errors.mock.calls.flat().join('\n')).toContain('Prompt: "no-args"');
+      expect(errors.mock.calls.flat().join('\n')).toContain('Captured arguments: []');
+      const report = JSON.parse(await readFile(reportPath, 'utf-8'));
+      expect(report.summary).toMatchObject({ outcome: 'failed', promptCount: 1 });
+      expect(report.runtime.protocolVersion).toBe('2026-07-28');
+      expect(report.capture.prompts).toEqual([{ name: 'no-args', arguments: [] }]);
+      expect(report.findings[0].message).toContain('Prompt: "no-args"');
+      expect(report.invocation).toMatchObject({ transport: 'stdio', command: '[redacted]', reportCapture: true });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('writes a failed dump report when connection fails', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'mcpcontract-dump-failed-report-'));
     const reportPath = join(directory, 'dump-report.json');
@@ -139,17 +172,89 @@ describe('ContractDumper', () => {
 
     try {
       await dumpCommand().parseAsync([
-        '--transport', 'streamable-http', '--url', 'https://mcp.example.com/mcp',
-        '--auth', 'oauth', '--report', reportPath, '--quiet'
+        '--transport', 'streamable-http', '--url', 'https://user:password@mcp.example.com/mcp?token=secret#secret',
+        '--header', 'Authorization: secret', '--auth', 'oauth', '--report', reportPath, '--quiet'
       ], { from: 'user' });
       const report = JSON.parse(await readFile(reportPath, 'utf-8'));
       expect(report.generator.command).toBe('dump');
       expect(report.summary).toMatchObject({ outcome: 'failed', mcpDescriptionValid: false });
       expect(report.authentication.mode).toBe('oauth');
+      expect(report.target.url).toBe('https://mcp.example.com/mcp');
+      expect(report.invocation).toMatchObject({ url: 'https://mcp.example.com/mcp', header: '[redacted]' });
+      expect(JSON.stringify(report)).not.toContain('secret');
+      expect(report.capture).toBeUndefined();
       expect(report.findings).toEqual(expect.arrayContaining([
         expect.objectContaining({ code: 'DUMP_FAILED', severity: 'error' })
       ]));
     } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it.each(['legacy', 'auto'] as const)('records protocol messages with %s negotiation when validation fails', async (protocol) => {
+    const directory = await mkdtemp(join(tmpdir(), 'mcpcontract-wire-report-'));
+    const reportPath = join(directory, 'report.json');
+    const wirePath = join(directory, 'wire.json');
+    await writeFile(wirePath, 'old report');
+    await chmod(wirePath, 0o644);
+    const server = createServer((request, response) => {
+      if (request.method !== 'POST') {
+        response.writeHead(405).end();
+        return;
+      }
+      let body = '';
+      request.setEncoding('utf8');
+      request.on('data', (chunk: string) => { body += chunk; });
+      request.on('end', () => {
+        const message = JSON.parse(body);
+        if (message.id === undefined) {
+          response.writeHead(202).end();
+          return;
+        }
+        if (message.method === 'server/discover') {
+          response.writeHead(200, { 'Content-Type': 'application/json' });
+          response.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'Method not found' } }));
+          return;
+        }
+        const result = message.method === 'initialize'
+          ? { protocolVersion: '2025-06-18', capabilities: { prompts: {} }, serverInfo: { name: 'test-server', version: '1.0.0' } }
+          : message.method === 'prompts/list'
+            ? { prompts: [{ name: 'no-args', arguments: [] }] }
+            : {};
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('No server address');
+    const exit = jest.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dumpCommand().parseAsync([
+        '--transport', 'streamable-http', '--url', `http://127.0.0.1:${address.port}/mcp`,
+        '--protocol', protocol, '--skip-cors-check', '--quiet', '--report', reportPath,
+        '--report-capture', '--protocol-wire-report', wirePath,
+      ], { from: 'user' });
+      const report = JSON.parse(await readFile(reportPath, 'utf-8'));
+      const wire = JSON.parse(await readFile(wirePath, 'utf-8'));
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(report.summary).toMatchObject({ outcome: 'failed', captureComplete: true, promptCount: 1 });
+      expect(report.capture.prompts).toEqual([{ name: 'no-args', arguments: [] }]);
+      expect(wire.messages).toEqual(expect.arrayContaining([
+        expect.objectContaining({ direction: 'sent', message: expect.objectContaining({ method: 'initialize' }) }),
+        expect.objectContaining({ direction: 'sent', message: expect.objectContaining({ method: 'prompts/list' }) }),
+        expect.objectContaining({ direction: 'received', message: expect.objectContaining({ result: { prompts: [{ name: 'no-args', arguments: [] }] } }) }),
+      ]));
+      expect(wire.messages.filter((entry: { direction: string; message: { method?: string } }) => entry.direction === 'sent' && entry.message.method === 'initialize')).toHaveLength(1);
+      if (protocol === 'auto') {
+        expect(wire.messages).toEqual(expect.arrayContaining([
+          expect.objectContaining({ direction: 'sent', message: expect.objectContaining({ method: 'server/discover' }) }),
+        ]));
+      }
+      expect((await stat(wirePath)).mode & 0o777).toBe(0o600);
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
       await rm(directory, { recursive: true, force: true });
     }
   });

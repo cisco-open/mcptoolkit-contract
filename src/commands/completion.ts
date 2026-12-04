@@ -302,7 +302,7 @@ _mcpcontract_completion() {
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     dump)
-                        local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
+                        local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --report-capture --protocol-wire-report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     split)
@@ -420,7 +420,7 @@ _mcpcontract_completion() {
                                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                                 ;;
                             dump)
-                                local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
+                                local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --report-capture --protocol-wire-report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
                                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                                 ;;
                             diff)
@@ -537,6 +537,8 @@ _mcp_contract() {
                         '--oauth-client-secret-file[File containing the OAuth client secret]:file:_files' \\
                         '(-i --info)'{-i,--info}'[Enrichment info file]:file:_files' \\
                         '--report[Dump diagnostics report]:file:_files' \\
+                        '--report-capture[Include sensitive captured declarations]' \\
+                        '--protocol-wire-report[Sensitive JSON-RPC message report]:file:_files' \\
                         '(-h --help)'{-h,--help}'[Show help]' \\
                         '*:file:_files'
                     ;;
@@ -835,6 +837,8 @@ complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-client-se
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-client-secret-file -d "File containing the OAuth client secret" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -s i -l info -d "Enrichment info file" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l report -d "Dump diagnostics report" -F
+complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l report-capture -d "Include sensitive captured declarations"
+complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l protocol-wire-report -d "Sensitive JSON-RPC message report" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -s h -l help -d "Show help"
 
 # split command options

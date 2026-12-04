@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, open } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import * as YAML from 'yaml';
 import type { ContractDump } from './types.js';
@@ -17,6 +17,8 @@ export interface DumpReport {
   reportVersion: '0.1.0';
   generator: { name: 'mcpcontract'; version: string; command: 'dump' };
   generatedAt: string;
+  invocation?: Record<string, unknown>;
+  capture?: Pick<ContractDump, 'serverInfo' | 'tools' | 'resources' | 'resourceTemplates' | 'prompts' | 'roots'>;
   target: {
     transport: 'stdio' | 'streamable-http' | 'sse';
     name: string;
@@ -25,6 +27,7 @@ export interface DumpReport {
   };
   summary: {
     outcome: 'dumped' | 'failed';
+    captureComplete: boolean;
     mcpDescriptionValid: boolean;
     toolCount: number;
     resourceCount: number;
@@ -95,6 +98,8 @@ export function buildDumpReport(params: {
   outputPath?: string;
   selectedScopes?: string[];
   mcpDescriptionSha256?: string;
+  invocation?: Record<string, unknown>;
+  includeCapture?: boolean;
 }): DumpReport {
   const execution = params.dump?.dumpDetails.dumpExecution as Record<string, unknown> | undefined;
   const target = params.config.transport;
@@ -110,14 +115,24 @@ export function buildDumpReport(params: {
     reportVersion: '0.1.0',
     generator: { name: 'mcpcontract', version: params.version, command: 'dump' },
     generatedAt: new Date().toISOString(),
+    invocation: params.invocation,
+    capture: params.includeCapture && params.dump ? {
+      serverInfo: params.dump.serverInfo,
+      tools: params.dump.tools,
+      resources: params.dump.resources,
+      resourceTemplates: params.dump.resourceTemplates,
+      prompts: params.dump.prompts,
+      roots: params.dump.roots,
+    } : undefined,
     target: {
       transport: target.type === 'http' ? 'streamable-http' : target.type,
       name: params.config.name ?? 'unknown',
-      url: target.url,
+      url: target.url ? sanitizeReportUrl(target.url) : undefined,
       command: target.command
     },
     summary: {
       outcome: params.error ? 'failed' : 'dumped',
+      captureComplete: params.dump !== undefined,
       mcpDescriptionValid: params.mcpDescriptionValid,
       toolCount: params.dump?.tools.length ?? 0,
       resourceCount: params.dump?.resources.length ?? 0,
@@ -150,13 +165,47 @@ export function buildDumpReport(params: {
   };
 }
 
+export function sanitizeReportUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    url.username = '';
+    url.password = '';
+    url.search = '';
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return '[redacted]';
+  }
+}
+
 export async function writeDumpReport(path: string, report: DumpReport): Promise<void> {
   const absolute = resolve(path);
   await mkdir(dirname(absolute), { recursive: true, mode: 0o700 });
   const format = inferReportFormat(absolute);
   let text: string;
   if (format === 'yaml') text = YAML.stringify(report);
-  else if (format === 'markdown') text = `# MCP Dump Report\n\n\`\`\`text\n${formatText(report)}\`\`\`\n`;
+  else if (format === 'markdown') text = `# MCP Dump Report\n\n\`\`\`text\n${formatText(report)}\`\`\`\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`;
   else text = `${JSON.stringify(report, null, 2)}\n`;
-  await writeFile(absolute, text, { encoding: 'utf-8', mode: 0o600 });
+  await writePrivateFile(absolute, text);
+}
+
+export async function writeProtocolWireReport(path: string, messages: { direction: 'sent' | 'received'; timestamp: string; message: unknown }[]): Promise<void> {
+  const absolute = resolve(path);
+  await mkdir(dirname(absolute), { recursive: true, mode: 0o700 });
+  await writePrivateFile(absolute, `${JSON.stringify({
+    reportVersion: '0.1.0',
+    scope: 'SDK transport JSON-RPC messages; excludes HTTP headers, framing, and malformed messages',
+    sensitive: true,
+    messages,
+  }, null, 2)}\n`);
+}
+
+async function writePrivateFile(path: string, text: string): Promise<void> {
+  const file = await open(path, 'w', 0o600);
+  try {
+    await file.chmod(0o600);
+    await file.writeFile(text, 'utf-8');
+  } finally {
+    await file.close();
+  }
 }

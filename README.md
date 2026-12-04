@@ -221,6 +221,7 @@ It records:
 - session, CORS, ping, and pagination observations;
 - requested OAuth scopes and authentication mode;
 - capability counts and MCP Description validity;
+- explicitly supplied options with sensitive values redacted;
 - output filename and hash when available;
 - failures and the failing stage, even when the dump cannot complete.
 
@@ -232,7 +233,11 @@ mcpcontract dump \
   --output dump.json
 ```
 
-The report path accepts an absolute or relative filename. Parent directories are created automatically. Format is inferred from the extension: `.json` for JSON, `.yaml` or `.yml` for YAML, and `.md` or `.markdown` for Markdown. Reports use owner-only file permissions and never include access tokens or OAuth secrets.
+The report path accepts an absolute or relative filename. Parent directories are created automatically. Format is inferred from the extension: `.json` for JSON, `.yaml` or `.yml` for YAML, and `.md` or `.markdown` for Markdown. Reports use owner-only file permissions. Explicit option values are restricted to a safe list; URLs omit credentials, query strings, and fragments. Error messages and server-provided names may still contain sensitive data, so review reports before sharing them.
+
+Add `--report-capture` to include the SDK-parsed server information and capability declarations before conversion, including on validation failure. `summary.captureComplete` indicates whether this capture completed; counts are zero when it did not. This option requires `--report` and may expose sensitive server metadata.
+
+Use `--protocol-wire-report ./reports/protocol.json` to record sent and received SDK transport JSON-RPC messages, including negotiation, on success or failure. This opt-in JSON file can contain sensitive message contents and must be reviewed before sharing. It is not a complete byte-level wire trace: HTTP headers, HTTP/SSE framing, OAuth exchanges, and messages rejected by the transport parser are not captured. The file must differ from the dump output and diagnostics report paths.
 
 **Key distinction:** `dump --report` answers “What happened when this CLI actually connected and collected capabilities?”
 

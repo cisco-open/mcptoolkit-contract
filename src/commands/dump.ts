@@ -10,6 +10,7 @@ import { Command } from 'commander';
 import { writeFile, readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 import {
   loadConfigFromFile,
   createConfigFromCLI,
@@ -20,6 +21,8 @@ import { formatJSON, formatYAML, formatMarkdown } from '../lib/formatters.js';
 import {
   ConfigurationError,
   MCPProtocolError,
+  type ContractDump,
+  type ServerConfig,
   type CLIOptions
 } from '../lib/types.js';
 import { contractDumpToMcpDescription, applyEnrichment, type EnrichmentInfo } from '../lib/mcpdesc-converter.js';
@@ -27,7 +30,7 @@ import { parseDocumentSource } from '../lib/mcpdesc-io.js';
 import { validateMcpDescription } from '@mcpdesc/validator';
 import { DEFAULT_OUTPUT_VERSION, resolveOutputSelection } from '../lib/mcpdesc-target.js';
 import { formatMcpDescriptionDiagnostic } from '../lib/mcpdesc-diagnostics.js';
-import { buildDumpReport, writeDumpReport } from '../lib/dump-report.js';
+import { buildDumpReport, sanitizeReportUrl, writeDumpReport, writeProtocolWireReport } from '../lib/dump-report.js';
 
 // ANSI color codes
 const GREEN = '\x1b[32m';
@@ -156,7 +159,10 @@ function logImplicitAuthDefault(options: CLIOptions): void {
 
 /** * Main dump execution
  */
-async function runDump(options: CLIOptions): Promise<void> {
+async function runDump(options: CLIOptions, context: { dump?: ContractDump; config?: ServerConfig; invocation: Record<string, unknown> }): Promise<void> {
+  if (options.reportCapture && !options.report) {
+    throw new ConfigurationError('--report-capture requires --report');
+  }
   const toVersion = options.toVersion ?? DEFAULT_OUTPUT_VERSION;
   const selection = resolveOutputSelection(toVersion, options.selector);
   const selector = selection.selector;
@@ -216,6 +222,7 @@ async function runDump(options: CLIOptions): Promise<void> {
     }
   }
 
+  context.config = config;
   log('', options);
   verboseLog('Starting connection to MCP server...', options);
 
@@ -223,6 +230,7 @@ async function runDump(options: CLIOptions): Promise<void> {
   const dumper = new ContractDumper(config, options);
   const startTime = Date.now();
   const dump = await dumper.dump();
+  context.dump = dump;
   const duration = Date.now() - startTime;
 
   log('✓ Server information retrieved', options);
@@ -287,7 +295,18 @@ async function runDump(options: CLIOptions): Promise<void> {
   );
   if (!validation.valid) {
     const diagnostics = validation.diagnostics
-      .map(formatMcpDescriptionDiagnostic)
+      .map((diagnostic) => {
+        const formatted = formatMcpDescriptionDiagnostic(diagnostic);
+        const [collection, index, field] = diagnostic.path ?? [];
+        if (collection === 'prompts' && typeof index === 'number') {
+          const prompt = dump.prompts[index];
+          if (prompt) {
+            const emptyArguments = field === 'arguments' && Array.isArray(prompt.arguments) && prompt.arguments.length === 0;
+            return `${formatted}\n  Prompt: ${JSON.stringify(prompt.name)}${emptyArguments ? '\n  Captured arguments: [] (MCP Description requires this field to be omitted when empty)' : ''}`;
+          }
+        }
+        return formatted;
+      })
       .join('\n');
     throw new MCPProtocolError(
       `Captured server description is not valid MCP Description ${mcpdesc.mcpdesc}:\n${diagnostics}`,
@@ -345,7 +364,9 @@ async function runDump(options: CLIOptions): Promise<void> {
       mcpDescriptionVersion: mcpdesc.mcpdesc,
       outputPath: options.output,
       selectedScopes: options.oauthScope,
-      mcpDescriptionSha256: createHash('sha256').update(output).digest('hex')
+      mcpDescriptionSha256: createHash('sha256').update(output).digest('hex'),
+      invocation: context.invocation,
+      includeCapture: options.reportCapture
     });
     await writeDumpReport(options.report, report);
     log(`✓ Dump report written to: ${options.report}`, options);
@@ -395,6 +416,8 @@ export function dumpCommand(): Command {
     .option('--selector <selector>', 'Pin rules for the requested output format')
     .option('-i, --info <path>', 'Enrichment info file (JSON/YAML) — adds contact, license, security, and other metadata')
     .option('--report <path>', 'Write dump diagnostics report (JSON, YAML, or Markdown from file extension)')
+    .option('--report-capture', 'Include sensitive pre-conversion MCP declarations in the report')
+    .option('--protocol-wire-report <path>', 'Write sensitive SDK transport JSON-RPC messages as JSON')
     .configureHelp({
       formatHelp: (cmd, helper) => {
         return `Usage: ${helper.commandUsage(cmd)}
@@ -427,6 +450,8 @@ OUTPUT
   --compact                     Emit compact JSON
   -i, --info <path>             Enrich output from a JSON/YAML metadata file
   --report <path>               Write dump diagnostics report (JSON/YAML/Markdown)
+  --report-capture              Include sensitive captured declarations in the report
+  --protocol-wire-report <path> Write sensitive JSON-RPC messages (not HTTP headers or raw framing)
   -q, --quiet                   Suppress progress messages
   -v, --verbose                 Show detailed diagnostics
 
@@ -454,7 +479,38 @@ For advanced workflows and behavior details:
       }
     })
     .action(async (options: CLIOptions, command: Command) => {
+      const safeEnums: Record<string, readonly string[]> = {
+        transport: ['stdio', 'streamable-http', 'http', 'sse'],
+        format: ['json', 'yaml', 'yml', 'markdown', 'md'],
+        protocol: ['legacy', 'auto', '2026-07-28'],
+        auth: ['none', 'auto', 'oauth'],
+        toVersion: ['0.8.0', '0.9.0'],
+        selector: ['0.8.0', '0.8.0-rev.20261021', '0.9.0'],
+      };
+      const safeScalars = new Set(['compact', 'quiet', 'verbose', 'skipCorsCheck', 'pageSize', 'ping', 'reportCapture']);
+      const invocation: Record<string, unknown> = {};
+      for (const option of command.options) {
+        const key = option.attributeName();
+        if (command.getOptionValueSource(key) !== 'cli') continue;
+        const value = command.getOptionValue(key);
+        invocation[key] = key === 'url' && typeof value === 'string'
+          ? sanitizeReportUrl(value)
+          : safeEnums[key]?.includes(value) || (safeScalars.has(key) && (typeof value === 'boolean' || typeof value === 'number'))
+            ? value
+            : '[redacted]';
+      }
+      const context: { dump?: ContractDump; config?: ServerConfig; invocation: Record<string, unknown> } = { invocation };
+      const protocolMessages: { direction: 'sent' | 'received'; timestamp: string; message: unknown }[] = [];
       try {
+        if (options.protocolWireReport) {
+          const wirePath = resolve(options.protocolWireReport);
+          if ([options.report, options.output].some((path) => path && resolve(path) === wirePath)) {
+            throw new ConfigurationError('--protocol-wire-report must differ from --report and --output');
+          }
+          options.protocolObserver = (direction, message) => {
+            protocolMessages.push({ direction, timestamp: new Date().toISOString(), message: structuredClone(message) });
+          };
+        }
         options.authSpecified = command.getOptionValueSource('auth') === 'cli';
 
         // Check if wizard mode should be launched
@@ -470,14 +526,22 @@ For advanced workflows and behavior details:
         }
         
         await resolveOAuthClientOptions(options);
-        await runDump(options);
+        await runDump(options, context);
+        if (options.protocolWireReport) await writeProtocolWireReport(options.protocolWireReport, protocolMessages);
         process.exit(0);
       } catch (error) {
+        if (options.protocolWireReport && options.protocolObserver) {
+          try {
+            await writeProtocolWireReport(options.protocolWireReport, protocolMessages);
+          } catch (reportError) {
+            console.error(`\n⚠ Could not write protocol report: ${(reportError as Error).message}`);
+          }
+        }
         if (options.report) {
           try {
             const report = buildDumpReport({
               version: packageVersion(),
-              config: {
+              config: context.config ?? {
                 name: options.serverName,
                 transport: {
                   type: options.transport === 'stdio' ? 'stdio' : options.transport === 'sse' ? 'sse' : 'streamable-http',
@@ -487,7 +551,11 @@ For advanced workflows and behavior details:
               },
               authMode: options.auth ?? 'none',
               error,
+              dump: context.dump,
               mcpDescriptionValid: false,
+              mcpDescriptionVersion: context.dump ? options.toVersion ?? DEFAULT_OUTPUT_VERSION : undefined,
+              invocation,
+              includeCapture: options.reportCapture,
               selectedScopes: options.oauthScope
             });
             await writeDumpReport(options.report, report);

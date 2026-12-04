@@ -42,6 +42,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `dump --report-capture` includes SDK-parsed pre-conversion declarations in a diagnostics report, and `--protocol-wire-report` records sensitive transport-level JSON-RPC messages for troubleshooting.
+
+### Changed
+
+- Dump reports include sanitized invocation options and retain completed capture counts and runtime data on validation failures. Prompt validation errors identify the affected prompt.
+
 ## [2.4.0-rc.1] - 2026-11-29
 
 ### Added

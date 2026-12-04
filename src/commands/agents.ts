@@ -86,6 +86,7 @@ mcpcontract agents --command breaking
 
 **dump** - Extract capabilities from a live MCP server
 → Use when: You have a running MCP server and need to document its capabilities
+→ Diagnostics: --report, --report-capture, --protocol-wire-report; see agents --command dump
 
 **discover** - Inspect public MCP endpoint and authorization information
 → Use when: You need a readable report or evidence before secrets or an account are available
@@ -338,6 +339,18 @@ mcpcontract dump --config mcp.json --protocol legacy --output legacy.json
 mcpcontract dump --config mcp.json --protocol 2026-07-28 --output modern.json
 \`\`\`
 
+### Diagnose a Dump Failure
+\`\`\`bash
+mcpcontract dump --transport streamable-http --url https://api.example.com/mcp \\
+  --output dump.json --report report.json --report-capture \\
+  --protocol-wire-report protocol.json
+\`\`\`
+
+- --report writes JSON, YAML or Markdown, even on failure. Check findings, runtime and summary.captureComplete: false means collection did not finish, so zero counts do not imply an empty server. Counts and runtime survive validation failure.
+- --report-capture requires --report. Compare SDK-parsed capture.prompts, tools, resources and resourceTemplates to finding paths: /prompts/0/arguments points to the first prompt. No capture is available if collection failed.
+- --protocol-wire-report writes a separate JSON log. Correlate timestamped sent and received messages by request ID, including negotiation. It is not a byte trace: HTTP headers, HTTP/SSE framing, OAuth exchanges and parser-rejected messages are excluded. Use a distinct path from --report and --output.
+- Invocation values are redacted; URL credentials, queries and fragments are removed. Findings and captured data may contain secrets. Files are owner-only; review all artifacts before sharing.
+
 
 ## Parameters
 
@@ -363,6 +376,8 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 - \`--compact\` - Emit single-line JSON
 - \`--info <file>\` - Add contact, license, security, and other metadata from JSON/YAML
 - \`--report <file>\` - Write a dump diagnostics report; .json, .yaml/.yml, and .md/.markdown are supported; written even when the dump fails
+- \`--report-capture\` - Include sensitive SDK-parsed declarations before conversion; requires --report
+- \`--protocol-wire-report <file>\` - Write sensitive SDK transport JSON-RPC messages as JSON; excludes HTTP headers, raw framing, and malformed messages
 - \`--quiet\` - Suppress progress messages on stderr
 - \`--verbose\` - Show detailed connection diagnostics
 - \`--protocol <mode>\` - legacy, auto, or 2026-07-28 (default: auto)
@@ -401,27 +416,6 @@ A dump file containing:
 - **resources** - Static resources with URI patterns
 - **resourceTemplates** - Dynamic resource templates
 - **prompts** - Available prompts with argument schemas
-
-Example dump.json structure:
-\`\`\`json
-{
-  "$schema": "https://mcpdesc.org/schema/mcp-description/0.8.0.json",
-  "mcpdesc": "0.8.0",
-  "info": {
-    "name": "my-server",
-    "version": "1.0.0"
-  },
-  "protocolVersions": ["2026-07-28"],
-  "capabilities": [{ "tools": {}, "resources": {}, "prompts": {} }],
-  "tools": [
-    {
-      "name": "search",
-      "description": "Search for items",
-      "inputSchema": { ... }
-    }
-  ]
-}
-\`\`\`
 
 ## Next Steps After Dump
 

@@ -10,7 +10,8 @@ import { readFileSync } from 'node:fs';
 import {
   Client,
   SSEClientTransport,
-  StreamableHTTPClientTransport
+  StreamableHTTPClientTransport,
+  type Transport
 } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { OAuthManager } from './oauth/manager.js';
@@ -35,6 +36,34 @@ import {
 const packageJsonPath = new URL('../../package.json', import.meta.url).pathname;
 const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf-8'));
 const VERSION = packageJson.version;
+
+export function observeProtocolTransport(transport: Transport, observer: NonNullable<CLIOptions['protocolObserver']>): Transport {
+  let handler: Transport['onmessage'];
+  return new Proxy(transport, {
+    get(target, property) {
+      if (property === 'onmessage') return handler;
+      if (property === 'send') {
+        return (message: Parameters<Transport['send']>[0], options?: Parameters<Transport['send']>[1]) => {
+          observer('sent', message);
+          return target.send(message, options);
+        };
+      }
+      const value = Reflect.get(target, property, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+    set(target, property, value) {
+      if (property === 'onmessage') {
+        handler = value;
+        target.onmessage = value ? (message, extra) => {
+          observer('received', message);
+          handler?.(message, extra);
+        } : undefined;
+        return true;
+      }
+      return Reflect.set(target, property, value, target);
+    },
+  });
+}
 
 export class MCPClient {
   private client: Client;
@@ -142,7 +171,7 @@ export class MCPClient {
       console.error(`[VERBOSE] Connecting to server via stdio...`);
     }
 
-    await this.client.connect(this.transport);
+    await this.client.connect(this.observedTransport());
     
     if (this.options.verbose) {
       console.error(`[VERBOSE] Stdio connection established`);
@@ -222,7 +251,7 @@ export class MCPClient {
       console.error(`[VERBOSE] Connecting to server via HTTP...`);
     }
 
-    await this.client.connect(this.transport);
+    await this.client.connect(this.observedTransport());
     
     if (this.options.verbose) {
       console.error(`[VERBOSE] HTTP connection established`);
@@ -263,11 +292,18 @@ export class MCPClient {
       console.error(`[VERBOSE] Connecting to server via SSE...`);
     }
 
-    await this.client.connect(this.transport);
+    await this.client.connect(this.observedTransport());
     
     if (this.options.verbose) {
       console.error(`[VERBOSE] SSE connection established`);
     }
+  }
+
+  private observedTransport(): Transport {
+    if (!this.transport) throw new Error('Transport not initialized');
+    return this.options.protocolObserver
+      ? observeProtocolTransport(this.transport, this.options.protocolObserver)
+      : this.transport;
   }
 
   private mergeHeaders(existing?: Record<string, string>): Record<string, string> | undefined {

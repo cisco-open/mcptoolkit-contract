@@ -48,6 +48,14 @@ describe('Agents Command Integration Tests', () => {
       expect(result).toContain('Pattern');
     });
 
+    it('briefly points to dump reporting options', () => {
+      const result = execSync(`${CLI_PATH} agents`).toString();
+      expect(result).toContain('--report-capture');
+      expect(result).toContain('--protocol-wire-report');
+      expect(result).toContain('agents --command dump');
+      expect(result).not.toContain('### Diagnose a Dump Failure');
+    });
+
     it('should be token-efficient (under 7000 chars)', () => {
       const result = execSync(`${CLI_PATH} agents`).toString();
       
@@ -85,6 +93,18 @@ describe('Agents Command Integration Tests', () => {
       
       // Should NOT contain other command names in headers
       expect(result).not.toContain('# validate -');
+    });
+
+    it('explains how to collect and interpret dump reports safely', () => {
+      const result = execSync(`${CLI_PATH} agents --command dump`).toString();
+      expect(result).toContain('### Diagnose a Dump Failure');
+      expect(result).toContain('--output dump.json --report report.json --report-capture');
+      expect(result).toContain('--protocol-wire-report protocol.json');
+      expect(result).toContain('summary.captureComplete');
+      expect(result).toContain('capture.prompts');
+      expect(result).toContain('/prompts/0/arguments');
+      expect(result).toContain('HTTP headers, HTTP/SSE framing, OAuth exchanges');
+      expect(result).toContain('review all artifacts before sharing');
     });
   });
 

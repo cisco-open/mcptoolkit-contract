@@ -20,6 +20,8 @@ describe('Bash Completion', () => {
     expect(script).toContain('normalize');
     expect(script).not.toContain('0.9.0-draft.3');
     expect(script).toContain(shell === 'fish' ? '-l to-version' : '--to-version');
+    expect(script).toContain(shell === 'fish' ? '-l report-capture' : '--report-capture');
+    expect(script).toContain(shell === 'fish' ? '-l protocol-wire-report' : '--protocol-wire-report');
   });
 
   it.each(['bash', 'zsh', 'fish'])('includes migration ordering and the maintained target in %s', (shell) => {
