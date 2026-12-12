@@ -89,7 +89,7 @@ _mcpcontract_completion() {
     fi
 
     # Commands
-    local commands="dump split convert project normalize migrate validate document diff breaking changelog compare completion rules agents"
+    local commands="dump discover split convert project normalize migrate validate document diff breaking changelog compare completion rules agents"
     
     # If no command yet, complete commands
     if [[ \${cword} -eq 1 ]]; then
@@ -281,7 +281,7 @@ _mcpcontract_completion() {
         agents)
             # Special handling for agents command
             if [[ "\${prev}" == "--command" ]]; then
-                local subcommands="dump split convert project normalize migrate validate diff breaking changelog compare document rules completion"
+                local subcommands="dump discover split convert project normalize migrate validate diff breaking changelog compare document rules completion agents"
                 COMPREPLY=( $(compgen -W "\${subcommands}" -- "\${cur}") )
             elif [[ "\${cur}" == -* ]]; then
                 local opts="--command --workflows --all"
@@ -462,6 +462,7 @@ _mcp_contract() {
     local -a commands
     commands=(
         'dump:Extract capabilities from a live MCP server'
+        'discover:Inspect public connection and authorization metadata'
         'split:Split large MCP description into focused subsets'
         'convert:Show historical CLI conversion guidance'
         'project:Create an effective view or native MCP value'
@@ -762,7 +763,7 @@ _mcp_contract() {
                     ;;
                 agents)
                     _arguments \
-                        '--command[Get help for specific command]:command:(dump split convert project normalize migrate validate diff breaking changelog compare document rules completion)' \
+                        '--command[Get help for specific command]:command:(dump discover split convert project normalize migrate validate diff breaking changelog compare document rules completion agents)' \
                         '--workflows[Show all end-to-end workflows]' \
                         '--all[Output all commands in single document]'
                     ;;
@@ -781,6 +782,7 @@ _mcp_contract
 
 # Commands
 complete -c mcpcontract -f -n "__fish_use_subcommand" -a "dump" -d "Extract capabilities from a live MCP server"
+complete -c mcpcontract -f -n "__fish_use_subcommand" -a "discover" -d "Inspect public connection and authorization metadata"
 complete -c mcpcontract -n "__fish_use_subcommand" -a "split" -d "Split large MCP description into focused subsets"
 complete -c mcpcontract -n "__fish_use_subcommand" -a "convert" -d "Show historical CLI conversion guidance"
 complete -c mcpcontract -f -n "__fish_use_subcommand" -a "project" -d "Project an effective view or native MCP value"

@@ -37,7 +37,7 @@ mcpcontract compare --from prev.json --to next.json --exit-zero
 mcpcontract compare --from prev.json --to next.json --suggest-version
 ```
 
-See [compare command reference](../../../README.md#compare) or
+See the [`compare` command reference](../reference/commands/compare.md) or
 `mcpcontract compare --help` for all options.
 
 ## Staged pipeline

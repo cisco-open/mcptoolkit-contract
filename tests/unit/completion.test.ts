@@ -69,7 +69,7 @@ printf '%s\\n' "\${COMPREPLY[@]}"
 
   it('should include all commands in completion', () => {
     const script = generateCompletion();
-    const commands = ['dump', 'normalize', 'validate', 'document', 'diff', 'breaking', 'changelog', 'completion', 'rules', 'agents'];
+    const commands = ['dump', 'discover', 'normalize', 'validate', 'document', 'diff', 'breaking', 'changelog', 'completion', 'rules', 'agents'];
     
     for (const cmd of commands) {
       expect(script).toContain(cmd);

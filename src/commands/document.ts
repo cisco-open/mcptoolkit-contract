@@ -80,7 +80,7 @@ async function documentCommand(file: string | undefined, options: DocumentComman
   // Progress messages
   const log = (message: string) => {
     if (!options.quiet) {
-      console.log(message);
+      console.error(message);
     }
   };
 
@@ -126,10 +126,7 @@ async function documentCommand(file: string | undefined, options: DocumentComman
     await writeFile(options.output, output, 'utf-8');
     log(`\n✅ Documentation written to: ${options.output}\n`);
   } else {
-    // Print to stdout
-    if (!options.quiet) {
-      console.log(); // Extra line for separation
-    }
+    // Print only the requested artifact to stdout.
     console.log(output);
   }
 }

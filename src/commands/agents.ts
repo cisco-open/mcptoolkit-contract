@@ -206,9 +206,9 @@ mcpcontract document dump.json --output docs/API.md
 
 ### Check Single Change for Breaking Issues
 \`\`\`bash
-# Compare two dump files directly
-mcpcontract diff --from old-dump.json --to new-dump.json | \\
-  mcpcontract breaking --diff - --suggest-version
+# Write the structural diff, then analyze it
+mcpcontract diff --from old-dump.json --to new-dump.json --output diff.json
+mcpcontract breaking --diff diff.json --suggest-version --output diff-breaking.json
 \`\`\`
 
 ## Decision Tree
@@ -238,14 +238,16 @@ mcpcontract diff --from old-dump.json --to new-dump.json | \\
 ## Output Formats
 
 Commands vary in supported formats:
-- \`dump\`, \`validate\`, \`document\`: \`--format json|yaml|markdown\`
-- \`changelog\`: \`--format release|compact\` (Markdown templates)
+- \`dump\`: \`--format json|yaml|markdown\`
+- \`validate\`: \`--format text|json\`; YAML input is supported, but validation reports fall back to text
+- \`document\`: \`--template mcpdesc-documentation|reference-documentation|card-view\` or a custom Handlebars path
+- \`changelog\`, \`compare\`: \`--format release|compact\` (Markdown templates)
 - \`diff\`, \`breaking\`: fixed JSON output (no \`--format\` flag)
 
 ## Next Steps
 
-For command-specific help: \`mcpcontract agents <command>\`
-For human-readable help: \`mcpcontract help <command>\`
+For command-specific help: \`mcpcontract agents --command <name>\`
+For installed syntax: \`mcpcontract <command> --help\`
 For all workflows: \`mcpcontract agents --workflows\`
 `;
 
@@ -757,10 +759,10 @@ mcpcontract diff --from v1.json --to v2.json \\
 mcpcontract diff --from old-dump.json --to new-dump.json --output diff.json
 \`\`\`
 
-### Pipe to Breaking Analysis
+### Write and Analyze the Diff
 \`\`\`bash
-mcpcontract diff --from old.json --to new.json | \\
-  mcpcontract breaking --diff - --suggest-version
+mcpcontract diff --from old.json --to new.json --output diff.json
+mcpcontract breaking --diff diff.json --suggest-version --output diff-breaking.json
 \`\`\`
 
 ## Key Parameters
@@ -849,10 +851,10 @@ mcpcontract breaking \\
 mcpcontract breaking --diff diff.json --suggest-version
 \`\`\`
 
-### From Piped Diff
+### From a Written Diff
 \`\`\`bash
-mcpcontract diff --from old.json --to new.json | \\
-  mcpcontract breaking --diff - --suggest-version
+mcpcontract diff --from old.json --to new.json --output diff.json
+mcpcontract breaking --diff diff.json --suggest-version --output diff-breaking.json
 \`\`\`
 
 ### Custom Rules

@@ -16,7 +16,7 @@
     "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "test:generate": "node tests/generators/catalog-test-generator.ts",
     "test:manual": "tests/run-manual-tests.sh",
-    "test:links": "tests/check-doc-links.sh",
+    "test:links": "node scripts/check-doc-links.mjs && tests/check-doc-links.sh",
     "sync-badge": "node scripts/sync-badge.mjs",
     "prerelease": "npm run sync-badge && npm run test:links && npm run build && npm test",
     "prepack": "npm run clean && npm run build",

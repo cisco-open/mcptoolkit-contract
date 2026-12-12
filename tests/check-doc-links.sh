@@ -36,6 +36,10 @@ check "docs/users/README.md"
 check "docs/users/reference/schemas.md"
 check "docs/users/reference/compatibility.md"
 check "docs/users/reference/convert-legacy.md"
+for command in dump discover validate project normalize migrate split merge document compare diff breaking changelog rules agents completion convert; do
+  check "docs/users/reference/commands/$command.md"
+done
+check "docs/users/reference/commands/README.md"
 
 # Tutorials referenced from user docs and each other
 echo "Checking tutorials..."

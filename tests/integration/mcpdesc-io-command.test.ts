@@ -84,6 +84,16 @@ tools:
     }
   });
 
+  it('keeps document progress on stderr and the rendered artifact on stdout', () => {
+    const result = run(['document', input]);
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain('Rendering documentation');
+    expect(result.stderr).not.toContain('# MCP');
+    expect(result.stdout).not.toContain('Rendering documentation');
+    expect(result.stdout).toContain('platform-identity_lookup');
+  });
+
   it('recommends explicit migration for 0.8.0 inputs on stderr without upgrading', async () => {
     await writeFile(input, JSON.stringify({ ...document, mcpdesc: '0.8.0' }));
     for (const args of commands()) {
