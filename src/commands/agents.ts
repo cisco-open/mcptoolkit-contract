@@ -9,7 +9,13 @@
  * like GitHub Copilot, Claude, ChatGPT, etc.
  */
 
+import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
+import { dumpCommand } from './dump.js';
+import { buildDumpReference } from '../lib/dump-reference.js';
+
+const AGENT_PACKAGE_VERSION = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')) as { version: string }).version;
+const DUMP_REFERENCE = buildDumpReference(dumpCommand(), AGENT_PACKAGE_VERSION);
 
 // ============================================================================
 // OVERVIEW - Main agent guide with all workflows
@@ -1617,7 +1623,8 @@ export function agentsCommand(): Command {
     .option('--command <name>', 'Get help for a specific command')
     .option('--workflows', 'Show all end-to-end workflows')
     .option('--all', 'Output all commands in single document')
-    .action((options?: { command?: string; workflows?: boolean; all?: boolean }) => {
+    .option('--format <format>', 'Agent reference format: markdown (default) or json', 'markdown')
+    .action((options?: { command?: string; workflows?: boolean; all?: boolean; format?: string }) => {
       // All mode: output complete reference
       if (options?.all) {
         console.log(OVERVIEW);
@@ -1668,6 +1675,18 @@ export function agentsCommand(): Command {
       
       // Command-specific guides
       if (options?.command) {
+        if (options.format !== 'markdown' && options.format !== 'json') {
+          console.error(`Invalid agent reference format '${options.format}'. Expected markdown or json.`);
+          process.exit(1);
+        }
+        if (options.format === 'json') {
+          if (options.command !== 'dump') {
+            console.error('JSON agent reference is currently available only for --command dump.');
+            process.exit(1);
+          }
+          console.log(JSON.stringify(DUMP_REFERENCE, null, 2));
+          return;
+        }
         const guides: Record<string, string> = {
           dump: DUMP_GUIDE,
           discover: DISCOVER_GUIDE,

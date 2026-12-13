@@ -17,9 +17,10 @@
     "test:generate": "node tests/generators/catalog-test-generator.ts",
     "test:manual": "tests/run-manual-tests.sh",
     "test:links": "node scripts/check-doc-links.mjs && tests/check-doc-links.sh",
+    "docs:dump": "npm run build && node scripts/generate-dump-reference.mjs",
     "sync-badge": "node scripts/sync-badge.mjs",
-    "prerelease": "npm run sync-badge && npm run test:links && npm run build && npm test",
-    "prepack": "npm run clean && npm run build",
+    "prerelease": "npm run sync-badge && npm run docs:dump && npm run test:links && npm run build && npm test",
+    "prepack": "npm run clean && npm run docs:dump && npm run build",
     "clean": "rm -rf build"
   },
   "keywords": [
@@ -78,6 +79,7 @@
     "schemas/",
     "templates/",
     "rules/",
+    "docs/",
     "LICENSE",
     "README.md"
   ],

@@ -125,6 +125,8 @@ printf '%s\\n' "\${COMPREPLY[@]}"
     expect(script).toContain('--command');
     expect(script).toContain('--workflows');
     expect(script).toContain('--all');
+    expect(script).toContain('--format');
+    expect(script).toContain('markdown json');
   });
 
   it('should support enum value completion for --transport', () => {

@@ -31,6 +31,7 @@ import { validateMcpDescription } from '@mcpdesc/validator';
 import { DEFAULT_OUTPUT_VERSION, resolveOutputSelection } from '../lib/mcpdesc-target.js';
 import { formatMcpDescriptionDiagnostic } from '../lib/mcpdesc-diagnostics.js';
 import { buildDumpReport, sanitizeReportUrl, writeDumpReport, writeProtocolWireReport } from '../lib/dump-report.js';
+import { buildDumpReference, renderDumpTerminal } from '../lib/dump-reference.js';
 
 // ANSI color codes
 const GREEN = '\x1b[32m';
@@ -419,64 +420,7 @@ export function dumpCommand(): Command {
     .option('--report-capture', 'Include sensitive pre-conversion MCP declarations in the report')
     .option('--protocol-wire-report <path>', 'Write sensitive SDK transport JSON-RPC messages as JSON')
     .configureHelp({
-      formatHelp: (cmd, helper) => {
-        return `Usage: ${helper.commandUsage(cmd)}
-
-${helper.commandDescription(cmd)}
-
-QUICK START
-  $ mcpcontract dump
-  $ mcpcontract dump --config mcp.json -o dump.json
-  $ mcpcontract dump --transport streamable-http --url https://api.example.com/mcp
-  $ mcpcontract dump --transport stdio --command npx --args -y @modelcontextprotocol/server-everything
-
-CONNECTION
-  -w, --wizard                  Launch the interactive setup (also used when no connection is given)
-  -c, --config <path>           Path to MCP server config file (JSON/YAML)
-  -s, --mcp-server <name>       Select a server when the config defines multiple servers
-  -n, --server-name <name>      Override the inferred server name
-  -t, --transport <type>        streamable-http (or http), sse, or stdio
-  -u, --url <url>               Server URL for streamable-http or SSE
-  -H, --header <header>         HTTP header, repeatable ("Key: Value")
-  --command <command>           Command to execute for stdio
-  --args <args...>              Command arguments for stdio
-  --env <env>                   Environment variables for stdio ("KEY=VALUE,KEY2=VALUE2")
-
-OUTPUT
-  -o, --output <path>           Output file path (default: stdout)
-  -f, --format <format>         Output format: json, yaml, or markdown (default: "json")
-  --to-version <version>        MCP Description format: 0.9.0 or 0.8.0 (default: "0.9.0")
-  --selector <selector>         Pin output rules (default: maintained rules for the output format)
-  --compact                     Emit compact JSON
-  -i, --info <path>             Enrich output from a JSON/YAML metadata file
-  --report <path>               Write dump diagnostics report (JSON/YAML/Markdown)
-  --report-capture              Include sensitive captured declarations in the report
-  --protocol-wire-report <path> Write sensitive JSON-RPC messages (not HTTP headers or raw framing)
-  -q, --quiet                   Suppress progress messages
-  -v, --verbose                 Show detailed diagnostics
-
-PROTOCOL AND AUTHENTICATION
-  --protocol <mode>             legacy, auto, or 2026-07-28 (default: "auto")
-  --auth <mode>                 none, auto, or oauth (default: "none")
-  --oauth-scope <scope>         Request exactly these OAuth scopes (repeatable)
-  --oauth-resource <uri>        Override discovered OAuth resource parameter
-  --oauth-callback-port <port>  Local OAuth callback port (default: 6274)
-  --oauth-callback-url <url>    Override the full OAuth redirect URI
-  --oauth-client-id <id>        Use a pre-registered OAuth client ID
-  --oauth-client-secret <secret> Use a confidential OAuth client secret ('\${VAR}' keeps it out of argv)
-  --oauth-client-secret-file <path> Read the OAuth client secret from a file
-
-DIAGNOSTICS
-  --skip-cors-check             Skip browser CORS support detection
-  --cors-origin <origin>        Origin used for CORS testing (default: "http://localhost:3000")
-  --page-size <number>          Page-size hint for pagination testing
-  --ping                        Probe ping support for legacy MCP eras (never sent to modern protocols)
-  -h, --help                    Display help for command
-
-For advanced workflows and behavior details:
-  mcpcontract agents --command dump
-`;
-      }
+      formatHelp: (cmd) => renderDumpTerminal(buildDumpReference(cmd, packageVersion()))
     })
     .action(async (options: CLIOptions, command: Command) => {
       const safeEnums: Record<string, readonly string[]> = {

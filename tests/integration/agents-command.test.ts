@@ -279,6 +279,16 @@ describe('Agents Command Integration Tests', () => {
       expect(result).toContain('Output all commands in single document');
     });
 
+    it('should expose structured dump reference output to agents', () => {
+      const help = execSync(`${CLI_PATH} agents --help`).toString();
+      expect(help).toContain('--format');
+
+      const result = execSync(`${CLI_PATH} agents --command dump --format json`).toString();
+      const parsed = JSON.parse(result);
+      expect(parsed.name).toBe('dump');
+      expect(parsed.options.length).toBeGreaterThanOrEqual(30);
+    });
+
     it('should keep dump terminal help concise and point to the detailed guide', () => {
       const result = execSync(`${CLI_PATH} dump --help`).toString();
 

@@ -1,0 +1,270 @@
+import type { Command } from 'commander';
+import { extractCommandReference, type CommandReferenceOption } from './command-reference.js';
+
+export type DumpReferenceStatus = 'stable' | 'preview';
+
+export interface DumpReferenceExample {
+  title: string;
+  command: string;
+  notes?: string;
+}
+
+export interface DumpReference {
+  name: 'dump';
+  description: string;
+  status: DumpReferenceStatus;
+  packageVersion: string;
+  usage: string;
+  synopsis: string;
+  modes: {
+    title: string;
+    description: string;
+  }[];
+  examples: DumpReferenceExample[];
+  optionDetails: Record<string, string[]>;
+  options: CommandReferenceOption[];
+  output: {
+    format: string;
+    stdout: string;
+    files: string[];
+  };
+  automation: {
+    exitCodes: { code: number; meaning: string }[];
+    interaction: string;
+  };
+  diagnostics: {
+    report: string;
+    capture: string;
+    wireReport: string;
+  };
+  troubleshooting: { title: string; guidance: string[] }[];
+  related: string[];
+}
+
+export function buildDumpReference(command: Command, packageVersion: string): DumpReference {
+  const extracted = extractCommandReference(command);
+  const status: DumpReferenceStatus = packageVersion.includes('-') ? 'preview' : 'stable';
+
+  return {
+    name: 'dump',
+    description: extracted.description,
+    status,
+    packageVersion,
+    usage: extracted.usage,
+    synopsis: 'mcpcontract dump [options]',
+    modes: [
+      {
+        title: 'Configuration file',
+        description: 'Recommended for saved server definitions and repeatable automation. Use --mcp-server when the file contains multiple servers.',
+      },
+      {
+        title: 'Direct HTTP or SSE',
+        description: 'Requires --transport streamable-http|sse and --url. HTTP headers can be supplied repeatedly with --header.',
+      },
+      {
+        title: 'Direct stdio',
+        description: 'Requires --transport stdio and --command. Use --args and --env for the server process.',
+      },
+      {
+        title: 'Interactive wizard',
+        description: 'Running dump without connection options starts the wizard. --wizard starts it explicitly.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Save a JSON dump from a configuration file',
+        command: 'mcpcontract dump --config mcp.json --output dump.json',
+      },
+      {
+        title: 'Capture a public HTTP server as YAML',
+        command: 'mcpcontract dump --transport streamable-http --url https://mcp.example.com/mcp --format yaml --output dump.yaml',
+      },
+      {
+        title: 'Start a stdio server',
+        command: 'mcpcontract dump --transport stdio --command npx --args -y @modelcontextprotocol/server-everything --output dump.json',
+      },
+      {
+        title: 'Authenticate with OAuth',
+        command: 'mcpcontract dump --transport streamable-http --url https://mcp.example.com/mcp --auth oauth --output dump.json',
+        notes: 'OAuth requires browser interaction. Use --oauth-callback-url for an exact registered redirect.',
+      },
+      {
+        title: 'Diagnose a failed or incomplete collection',
+        command: 'mcpcontract dump --config mcp.json --report dump-report.json --report-capture --protocol-wire-report protocol.json --output dump.json',
+        notes: 'These report files can contain sensitive data and must be reviewed before sharing. The report and wire-report paths must differ from the dump output path.',
+      },
+      {
+        title: 'Validate the result',
+        command: 'mcpcontract validate dump.json --schema mcpdesc',
+      },
+    ],
+    optionDetails: {
+      wizard: ['No connection options are also sufficient to start the wizard.', 'Use this mode interactively; do not rely on prompts in a headless job.'],
+      config: ['Use with an MCP JSON or YAML configuration file.', 'Combine with --mcp-server if the file contains multiple server definitions.'],
+      transport: ['Accepted values: streamable-http (or http), sse, and stdio.', 'Network transports require --url; stdio requires --command.'],
+      format: ['Accepted values: json, yaml, and markdown.', 'The default is json.'],
+      auth: ['none disables authentication.', 'auto discovers and falls back; oauth requires authentication.'],
+      protocol: ['legacy skips modern discovery.', 'auto uses 2026-07-28 discovery and falls back to legacy initialization.', '2026-07-28 requires modern discovery without fallback.'],
+      output: ['If omitted, stdout receives the dump unless wizard or report behavior requires otherwise.', 'Dump progress is written to stderr.'],
+      report: ['JSON, YAML, or Markdown is selected by the file extension.', 'The report is written on success and failure.'],
+      reportCapture: ['Requires --report.', 'Includes SDK-parsed server information and declarations before conversion and may expose sensitive metadata.'],
+      protocolWireReport: ['Writes opted-in JSON-RPC messages to a separate file.', 'It excludes HTTP headers, HTTP/SSE framing, OAuth exchanges, and transport-parser-rejected messages.'],
+      toVersion: ['0.9.0 is the stable default.', '0.8.0 emits the previous stable format.'],
+      quiet: ['Suppresses progress messages.', 'Does not suppress errors or the requested artifact.'],
+      verbose: ['Adds detailed connection diagnostics.', 'May reveal server names or endpoint details; review stderr before sharing.'],
+    },
+    options: extracted.options,
+    output: {
+      format: 'MCP Description JSON, YAML, or Markdown by --format; JSON is the machine-readable MCP Description artifact.',
+      stdout: 'The dump is written to stdout when --output is omitted.',
+      files: ['Dump: --output', 'Diagnostics: --report', 'Sensitive capture: --report-capture with --report', 'Sensitive JSON-RPC: --protocol-wire-report'],
+    },
+    automation: {
+      exitCodes: [
+        { code: 0, meaning: 'Dump completed successfully.' },
+        { code: 1, meaning: 'Configuration, server, authentication, protocol, output, or report error.' },
+      ],
+      interaction: 'Wizard, OAuth, and some server setup flows can require terminal or browser interaction. Use --config or explicit command-line connection options in automation.',
+    },
+    diagnostics: {
+      report: '--report writes collection diagnostics for success or failure. Reports use the extension to choose JSON, YAML, or Markdown.',
+      capture: '--report-capture requires --report and may expose sensitive SDK-parsed declarations.',
+      wireReport: '--protocol-wire-report is opted-in and may expose sensitive JSON-RPC contents; it must use a distinct path.',
+    },
+    troubleshooting: [
+      { title: 'Server will not connect', guidance: ['Verify the URL or stdio command.', 'Try --verbose and a dump report.', 'Check server logs and transport compatibility.'] },
+      { title: 'OAuth callback is unavailable', guidance: ['Check whether port 6274 is occupied.', 'Set --oauth-callback-port or --oauth-callback-url.', 'Use an HTTPS redirect for a non-loopback tunnel.'] },
+      { title: 'Protocol negotiation fails', guidance: ['Use --protocol legacy to skip modern discovery.', 'Use --protocol 2026-07-28 to require modern discovery.', 'Use --ping only for legacy protocol eras.'] },
+    ],
+    related: ['validate', 'document', 'discover', 'diff', 'migrate'],
+  };
+}
+
+function defaultValueText(option: CommandReferenceOption): string {
+  if (option.defaultValue === undefined) return '-';
+  if (typeof option.defaultValue === 'string') return `\`${option.defaultValue}\``;
+  return `\`${JSON.stringify(option.defaultValue)}\``;
+}
+
+export function renderDumpTerminal(reference: DumpReference): string {
+  const lines: string[] = [];
+  lines.push(`Usage: mcpcontract dump [options]\n`);
+  lines.push(`${reference.description}\n`);
+  lines.push('QUICK START');
+  lines.push('  $ mcpcontract dump');
+  lines.push('  $ mcpcontract dump --config mcp.json -o dump.json');
+  lines.push('  $ mcpcontract dump --transport streamable-http --url https://api.example.com/mcp');
+  lines.push('  $ mcpcontract dump --transport stdio --command npx --args -y @modelcontextprotocol/server-everything\n');
+
+  const groups: { title: string; attributes: string[] }[] = [
+    { title: 'CONNECTION', attributes: ['wizard', 'config', 'mcpServer', 'serverName', 'transport', 'url', 'header', 'command', 'args', 'env'] },
+    { title: 'OUTPUT', attributes: ['output', 'format', 'toVersion', 'selector', 'compact', 'info', 'report', 'reportCapture', 'protocolWireReport', 'quiet', 'verbose'] },
+    { title: 'PROTOCOL AND AUTHENTICATION', attributes: ['protocol', 'auth', 'oauthScope', 'oauthResource', 'oauthCallbackPort', 'oauthCallbackUrl', 'oauthClientId', 'oauthClientSecret', 'oauthClientSecretFile'] },
+    { title: 'DIAGNOSTICS', attributes: ['skipCorsCheck', 'corsOrigin', 'pageSize', 'ping'] },
+  ];
+
+  for (const group of groups) {
+    lines.push(group.title);
+    for (const attributeName of group.attributes) {
+      const option = reference.options.find((candidate) => candidate.attributeName === attributeName);
+      if (option) lines.push(`  ${option.flags.padEnd(31)} ${option.description}`);
+    }
+    lines.push('');
+  }
+  lines.push('  -h, --help                    Display help for command');
+  lines.push('');
+  lines.push('For advanced workflows and behavior details:');
+  lines.push('  mcpcontract agents --command dump');
+  return lines.join('\n');
+}
+
+export function renderDumpMarkdown(reference: DumpReference): string {
+  const lines: string[] = [];
+  lines.push('# `dump`');
+  lines.push('');
+  lines.push(`${reference.description}.`);
+  lines.push('');
+  lines.push('Status: **' + reference.status + '** · CLI package: `' + reference.packageVersion + '`');
+  lines.push('');
+  lines.push('```bash');
+  lines.push(reference.synopsis);
+  lines.push('```');
+  lines.push('');
+  lines.push('## When to use');
+  lines.push('');
+  lines.push('Use `dump` to capture capabilities from a running MCP server for validation, documentation, migration, or version comparison.');
+  lines.push('');
+  lines.push('## Connection modes');
+  for (const mode of reference.modes) {
+    lines.push(`- **${mode.title}:** ${mode.description}`);
+  }
+  lines.push('');
+  lines.push('## Common use cases');
+  for (const example of reference.examples) {
+    lines.push(`### ${example.title}`);
+    lines.push('');
+    lines.push('```bash');
+    lines.push(example.command);
+    lines.push('```');
+    if (example.notes) lines.push('', example.notes);
+  }
+  lines.push('');
+  lines.push('## Options');
+  lines.push('');
+  lines.push('| Option | Description | Default |');
+  lines.push('| --- | --- | --- |');
+  for (const option of reference.options) {
+    const flags = option.flags.replace(/\|/g, '\\|');
+    const description = option.description.replace(/\|/g, '\\|');
+    lines.push(`| \`${flags}\` | ${description} | ${defaultValueText(option)} |`);
+  }
+  lines.push('');
+  lines.push('## Detailed behavior');
+  for (const [attributeName, details] of Object.entries(reference.optionDetails)) {
+    const option = reference.options.find((candidate) => candidate.attributeName === attributeName);
+    if (!option) continue;
+    lines.push(`### \`${option.flags}\``);
+    for (const detail of details) lines.push(`- ${detail}`);
+  }
+  lines.push('');
+  lines.push('## Output and automation');
+  lines.push(`- ${reference.output.format}`);
+  lines.push(`- ${reference.output.stdout}`);
+  for (const file of reference.output.files) lines.push(`- ${file}`);
+  lines.push(`- ${reference.automation.interaction}`);
+  lines.push('');
+  lines.push('| Exit code | Meaning |');
+  lines.push('| --- | --- |');
+  for (const exitCode of reference.automation.exitCodes) {
+    lines.push(`| \`${exitCode.code}\` | ${exitCode.meaning} |`);
+  }
+  lines.push('');
+  lines.push('## Diagnostics');
+  lines.push(`- ${reference.diagnostics.report}`);
+  lines.push(`- ${reference.diagnostics.capture}`);
+  lines.push(`- ${reference.diagnostics.wireReport}`);
+  lines.push('');
+  lines.push('## Troubleshooting');
+  for (const item of reference.troubleshooting) {
+    lines.push(`### ${item.title}`);
+    for (const guidance of item.guidance) lines.push(`- ${guidance}`);
+  }
+  lines.push('');
+  lines.push('## Related commands');
+  for (const commandName of reference.related) lines.push(`- \`mcpcontract ${commandName}\``);
+  lines.push('');
+  lines.push('For focused agent guidance: `mcpcontract agents --command dump`.');
+  lines.push('');
+  return lines.join('\n');
+}
+
+export function renderDumpAgentReference(reference: DumpReference): string {
+  const lines: string[] = [];
+  lines.push(`## Generated Dump Option Manifest (${reference.status} CLI ${reference.packageVersion})`);
+  lines.push('');
+  for (const option of reference.options) {
+    const defaultText = defaultValueText(option);
+    lines.push(`- \`${option.flags}\`${defaultText === '-' ? '' : ` (default: ${defaultText})`}`);
+  }
+  return lines.join('\n');
+}
