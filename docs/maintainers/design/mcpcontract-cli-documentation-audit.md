@@ -2,6 +2,8 @@
 
 4 December 2026 · cisco-open/mcptoolkit-contract
 
+> **Methodology:** These findings are implemented according to the [Documentation Experience Principles](documentation-experience-principles.md), which should be used for future command documentation work.
+
 ## Executive recommendation
 
 Make the README an entry point, publish one stable URL per command, and generate the mechanical parts of the reference from the same Commander definitions the binary executes. Keep workflow explanations and tested examples in Markdown. Use those shared sources to maintain the existing `mcpcontract agents` helper and shell completions.

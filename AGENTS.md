@@ -27,6 +27,28 @@ Quick reference for AI agents and developers extending this CLI tool.
 - A failed npm publish must be fixed forward with a new version. Never move or
   delete a pushed release tag.
 
+## Documentation Methodology
+
+Follow [Documentation Experience Principles](docs/maintainers/design/documentation-experience-principles.md)
+when creating or updating CLI documentation. It complements the
+[CLI documentation audit](docs/maintainers/design/mcpcontract-cli-documentation-audit.md).
+
+- Separate human and coding-agent success criteria.
+- Keep the human web guide explanatory and workflow-oriented.
+- Keep focused agent guides compact, decision-oriented, and token-bounded.
+- Derive syntax, aliases, defaults, and valid values from Commander or another
+  runtime source; do not maintain duplicate option tables.
+- Keep task prose, examples, troubleshooting, and security guidance authored and
+  testable.
+- Use progressive disclosure: common cases in focused agent output; rare subcases
+  in dedicated web or troubleshooting guides.
+- Do not add JSON agent output unless a concrete consumer requires it.
+- Record material documentation arbitrations in the principles guide.
+- Publish only documentation for the CLI release or tag it describes. Do not
+  silently represent moving `main` as stable documentation.
+- Validate links, fragments, command coverage, completion candidates, canonical
+  examples, output streams, and exit codes.
+
 **Commands**: 
 - `dump` - Extract capabilities from live MCP server
 - `split` - Split large dumps into focused subsets by filtering rules
@@ -133,7 +155,7 @@ mcpcontract/
     │   ├── examples/         # Example artifacts (microsoft-learn/, split, html/)
     │   └── README.md
     └── maintainers/          # Design notes and developer reference
-        └── design/           # architecture.md, design-decisions.md, workflow-examples.md
+        └── design/           # architecture, documentation principles, audit, design decisions, workflows
 ```
 
 ## MCP Description Specification Ownership
