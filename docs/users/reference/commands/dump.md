@@ -19,7 +19,7 @@ Use `dump` to capture capabilities from a running MCP server for validation, doc
 - **Interactive wizard:** Running dump without connection options starts the wizard. --wizard starts it explicitly.
 
 ## Common use cases
-### Save a JSON dump from a configuration file
+### Save a JSON MCP Description with a configuration file
 
 ```bash
 mcpcontract dump --config mcp.json --output dump.json

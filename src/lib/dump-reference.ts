@@ -72,7 +72,7 @@ export function buildDumpReference(command: Command, packageVersion: string): Du
     ],
     examples: [
       {
-        title: 'Save a JSON dump from a configuration file',
+        title: 'Save a JSON MCP Description with a configuration file',
         command: 'mcpcontract dump --config mcp.json --output dump.json',
       },
       {
@@ -255,16 +255,5 @@ export function renderDumpMarkdown(reference: DumpReference): string {
   lines.push('');
   lines.push('For focused agent guidance: `mcpcontract agents --command dump`.');
   lines.push('');
-  return lines.join('\n');
-}
-
-export function renderDumpAgentReference(reference: DumpReference): string {
-  const lines: string[] = [];
-  lines.push(`## Generated Dump Option Manifest (${reference.status} CLI ${reference.packageVersion})`);
-  lines.push('');
-  for (const option of reference.options) {
-    const defaultText = defaultValueText(option);
-    lines.push(`- \`${option.flags}\`${defaultText === '-' ? '' : ` (default: ${defaultText})`}`);
-  }
   return lines.join('\n');
 }

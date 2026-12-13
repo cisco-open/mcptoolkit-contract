@@ -277,16 +277,14 @@ describe('Agents Command Integration Tests', () => {
       expect(result).toContain('--workflows');
       expect(result).toContain('--all');
       expect(result).toContain('Output all commands in single document');
+      expect(result).not.toContain('--format');
     });
 
-    it('should expose structured dump reference output to agents', () => {
-      const help = execSync(`${CLI_PATH} agents --help`).toString();
-      expect(help).toContain('--format');
-
-      const result = execSync(`${CLI_PATH} agents --command dump --format json`).toString();
-      const parsed = JSON.parse(result);
-      expect(parsed.name).toBe('dump');
-      expect(parsed.options.length).toBeGreaterThanOrEqual(30);
+    it('should keep dump agent guidance focused and point to detailed escalation', () => {
+      const result = execSync(`${CLI_PATH} agents --command dump`).toString();
+      expect(result).toContain('## Detailed Reference Escalation');
+      expect(result).toContain('docs/users/reference/commands/dump.md');
+      expect(result).toContain('mcpcontract dump --help');
     });
 
     it('should keep dump terminal help concise and point to the detailed guide', () => {

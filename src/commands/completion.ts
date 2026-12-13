@@ -119,9 +119,6 @@ _mcpcontract_completion() {
             ;;
         --format|-f)
             case "\${cmd}" in
-                agents)
-                    COMPREPLY=( $(compgen -W "markdown json" -- "\${cur}") )
-                    ;;
                 dump)
                     COMPREPLY=( $(compgen -W "json yaml markdown" -- "\${cur}") )
                     ;;
@@ -287,11 +284,11 @@ _mcpcontract_completion() {
                 local subcommands="dump discover split convert project normalize migrate validate diff breaking changelog compare document rules completion agents"
                 COMPREPLY=( $(compgen -W "\${subcommands}" -- "\${cur}") )
             elif [[ "\${cur}" == -* ]]; then
-                local opts="--command --workflows --all --format"
+                local opts="--command --workflows --all"
                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
             else
                 # Show options even without dash prefix
-                local opts="--command --workflows --all --format"
+                local opts="--command --workflows --all"
                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
             fi
             ;;
@@ -768,8 +765,7 @@ _mcp_contract() {
                     _arguments \
                         '--command[Get help for specific command]:command:(dump discover split convert project normalize migrate validate diff breaking changelog compare document rules completion agents)' \
                         '--workflows[Show all end-to-end workflows]' \
-                        '--all[Output all commands in single document]' \
-                        '--format[Agent reference format]:format:(markdown json)'
+                        '--all[Output all commands in single document]'
                     ;;
                 *)
                     _files
@@ -1015,7 +1011,6 @@ complete -c mcpcontract -n "__fish_seen_subcommand_from rules; and __fish_seen_s
 complete -c mcpcontract -n "__fish_seen_subcommand_from agents" -l command -d "Get help for specific command" -a "dump split validate diff breaking changelog compare document rules completion"
 complete -c mcpcontract -n "__fish_seen_subcommand_from agents" -l workflows -d "Show all end-to-end workflows"
 complete -c mcpcontract -n "__fish_seen_subcommand_from agents" -l all -d "Output all commands in single document"
-complete -c mcpcontract -n "__fish_seen_subcommand_from agents" -l format -d "Agent reference format" -a "markdown json"
 `;
   }
 

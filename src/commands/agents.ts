@@ -9,13 +9,7 @@
  * like GitHub Copilot, Claude, ChatGPT, etc.
  */
 
-import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
-import { dumpCommand } from './dump.js';
-import { buildDumpReference } from '../lib/dump-reference.js';
-
-const AGENT_PACKAGE_VERSION = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')) as { version: string }).version;
-const DUMP_REFERENCE = buildDumpReference(dumpCommand(), AGENT_PACKAGE_VERSION);
 
 // ============================================================================
 // OVERVIEW - Main agent guide with all workflows
@@ -332,21 +326,6 @@ mcpcontract dump --config mcp.json --output dump.json
 mcpcontract validate dump.json --schema mcpdesc
 \`\`\`
 
-### Quiet Mode (No Progress Messages)
-\`\`\`bash
-mcpcontract dump --config mcp.json --quiet --output dump.json
-\`\`\`
-
-### Select a Protocol Era
-\`\`\`bash
-# Probe modern discovery and fall back to legacy initialize (default)
-mcpcontract dump --config mcp.json --protocol auto --output dump.json
-
-# Require a specific era
-mcpcontract dump --config mcp.json --protocol legacy --output legacy.json
-mcpcontract dump --config mcp.json --protocol 2026-07-28 --output modern.json
-\`\`\`
-
 ### Diagnose a Dump Failure
 \`\`\`bash
 mcpcontract dump --transport streamable-http --url https://api.example.com/mcp \\
@@ -354,10 +333,10 @@ mcpcontract dump --transport streamable-http --url https://api.example.com/mcp \
   --protocol-wire-report protocol.json
 \`\`\`
 
-- --report writes JSON, YAML or Markdown, even on failure. Check findings, runtime and summary.captureComplete: false means collection did not finish, so zero counts do not imply an empty server. Counts and runtime survive validation failure.
-- --report-capture requires --report. Compare SDK-parsed capture.prompts, tools, resources and resourceTemplates to finding paths: /prompts/0/arguments points to the first prompt. No capture is available if collection failed.
-- --protocol-wire-report writes a separate JSON log. Correlate timestamped sent and received messages by request ID, including negotiation. It is not a byte trace: HTTP headers, HTTP/SSE framing, OAuth exchanges and parser-rejected messages are excluded. Use a distinct path from --report and --output.
-- Invocation values are redacted; URL credentials, queries and fragments are removed. Findings and captured data may contain secrets. Files are owner-only; review all artifacts before sharing.
+- --report writes JSON, YAML or Markdown on success or failure. Check \`summary.captureComplete\`: false means collection did not finish, so zero counts do not imply an empty server.
+- --report-capture requires --report. Sensitive capture findings include \`capture.prompts\`, \`capture.tools\`, and finding paths such as \`/prompts/0/arguments\`.
+- --protocol-wire-report is sensitive and excludes HTTP headers, HTTP/SSE framing, OAuth exchanges, and parser-rejected messages. It requires a distinct path.
+- Invocation values and server-provided findings may contain secrets; review all artifacts before sharing.
 
 
 ## Parameters
@@ -406,7 +385,7 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 - \`--oauth-client-secret <secret>\` - Confidential client secret; pass \`'\${VAR}'\` to keep it out of shell history and the process list
 - \`--oauth-client-secret-file <path>\` - Read the confidential client secret from a file
 
-OAuth requires browser interaction. The default redirect is \`http://127.0.0.1:6274/oauth/callback\`. If the implicit port is busy, dump retries a random loopback port up to three times. Providers requiring an exact redirect URI may need \`--oauth-callback-url\`; pair it with \`--oauth-callback-port\` when a tunnel forwards to a different local port.
+OAuth usually requires browser interaction. Use \`--auth oauth\` when authentication is required and \`--oauth-callback-url\` when the provider requires an exact redirect URI.
 
 ### Diagnostic Behavior
 - CORS detection runs for network transports by default. It checks preflight handling, CORS headers, and session-header exposure, then reports whether the server appears usable from a browser-based MCP client.
@@ -430,6 +409,14 @@ A dump file containing:
 1. **Validate the dump**: \`mcpcontract validate dump.json --schema mcpdesc\`
 2. **Generate docs**: \`mcpcontract document dump.json --output API.md\`
 3. **Compare versions**: \`mcpcontract diff --from old-dump.json --to dump.json\`
+
+## Detailed Reference Escalation
+
+Do not expand the default response with every callback, credential, protocol, and capture variant. When the case is rare or the common troubleshooting steps are insufficient, direct the user to:
+
+- The detailed dump reference: \`docs/users/reference/commands/dump.md\`
+- Exact installed syntax: \`mcpcontract dump --help\`
+- OAuth and connection subcases: narrow the failure first, then consult the detailed callback or diagnostics sections
 
 ## Troubleshooting
 
@@ -1623,8 +1610,7 @@ export function agentsCommand(): Command {
     .option('--command <name>', 'Get help for a specific command')
     .option('--workflows', 'Show all end-to-end workflows')
     .option('--all', 'Output all commands in single document')
-    .option('--format <format>', 'Agent reference format: markdown (default) or json', 'markdown')
-    .action((options?: { command?: string; workflows?: boolean; all?: boolean; format?: string }) => {
+    .action((options?: { command?: string; workflows?: boolean; all?: boolean }) => {
       // All mode: output complete reference
       if (options?.all) {
         console.log(OVERVIEW);
@@ -1675,18 +1661,6 @@ export function agentsCommand(): Command {
       
       // Command-specific guides
       if (options?.command) {
-        if (options.format !== 'markdown' && options.format !== 'json') {
-          console.error(`Invalid agent reference format '${options.format}'. Expected markdown or json.`);
-          process.exit(1);
-        }
-        if (options.format === 'json') {
-          if (options.command !== 'dump') {
-            console.error('JSON agent reference is currently available only for --command dump.');
-            process.exit(1);
-          }
-          console.log(JSON.stringify(DUMP_REFERENCE, null, 2));
-          return;
-        }
         const guides: Record<string, string> = {
           dump: DUMP_GUIDE,
           discover: DISCOVER_GUIDE,
