@@ -45,10 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `dump --report-capture` includes SDK-parsed pre-conversion declarations in a diagnostics report, and `--protocol-wire-report` records sensitive transport-level JSON-RPC messages for troubleshooting.
+- Added a detailed online `dump` authentication and OAuth guide covering discovery, registered clients, scopes, secrets, callback URLs, and troubleshooting.
 
 ### Changed
 
 - Dump reports include sanitized invocation options and retain completed capture counts and runtime data on validation failures. Prompt validation errors identify the affected prompt.
+- Refined `dump` help for humans and coding agents: terminal help links to focused agent guidance, while the agent guide directs complex OAuth cases to the detailed online guide. This documentation refactor is limited to `dump` for this release.
 
 ## [2.4.0-rc.1] - 2026-11-29
 
