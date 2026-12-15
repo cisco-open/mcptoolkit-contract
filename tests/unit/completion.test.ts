@@ -186,7 +186,7 @@ describe('Zsh Completion', () => {
 
   it('should include command descriptions', () => {
     const script = generateCompletion();
-    expect(script).toContain('dump:Extract capabilities from a live MCP server');
+    expect(script).toContain('dump:Export the observed MCP server surface as an MCP Description');
     expect(script).toContain('rules:Browse and explore rules catalog');
   });
 

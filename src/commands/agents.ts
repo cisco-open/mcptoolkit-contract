@@ -85,8 +85,8 @@ mcpcontract agents --command breaking
 
 ## Available Commands
 
-**dump** - Extract capabilities from a live MCP server
-→ Use when: You have a running MCP server and need to document its capabilities
+**dump** - Export the observed surface of a live MCP server as an MCP Description
+→ Use when: You need an MCP Description of the primitives and server metadata observed through a connection
 → Diagnostics: --report, --report-capture, --protocol-wire-report; see agents --command dump
 
 **discover** - Inspect public MCP endpoint and authorization information
@@ -232,7 +232,7 @@ mcpcontract breaking --diff diff.json --suggest-version --output diff-breaking.j
 
 ## File Types Reference
 
-- **dump.json** - Server capabilities extracted from live server
+- **dump.json** - MCP Description of the observed server surface
 - **diff.json** - Structural differences between versions
 - **diff-breaking.json** - Annotated diff with breaking-change severity ratings
 
@@ -256,10 +256,10 @@ For all workflows: \`mcpcontract agents --workflows\`
 // COMMAND-SPECIFIC GUIDES
 // ============================================================================
 
-const DUMP_GUIDE = `# dump - Extract MCP Server Capabilities
+const DUMP_GUIDE = `# dump - Export the Observed MCP Server Surface
 
 ## Purpose
-Connects to a live MCP server and extracts all capabilities (tools, resources, prompts, resourceTemplates) along with server metadata.
+Exports the observed surface of a live MCP server as an MCP Description. The document records observed primitives (tools, resources, resource templates, and prompts), server metadata, and represented protocol capabilities. The observation depends on connection, authentication, and runtime context; it may be partial rather than the server's complete durable surface.
 
 ## When to Use
 - You have a running MCP server
@@ -431,10 +431,10 @@ Do not expand the default response with every callback, credential, protocol, an
 - Use \`--protocol legacy\` for servers that must not receive a discovery probe
 - Use \`--protocol 2026-07-28\` to require modern discovery without fallback
 
-### Missing capabilities
-- Server may not implement all MCP features
-- Check server documentation for supported capabilities
-- Empty arrays are normal if server doesn't offer that capability type
+### Missing primitives
+- The connected identity or runtime context may not expose every primitive.
+- Check the server documentation and connection/authentication context.
+- Empty primitive arrays are valid when none were observed in this context.
 `;
 
 const DISCOVER_GUIDE = `# discover - Public MCP Connection Discovery
@@ -467,7 +467,7 @@ mcpcontract discover --transport sse --url https://mcp.example.com/sse
 
 ## Next Steps
 1. Use the report's authorization servers and scopes to configure OAuth.
-2. Run \`mcpcontract dump\` for authenticated capability extraction.
+2. Run \`mcpcontract dump\` to export the authenticated observed server surface.
 `;
 
 const SPLIT_GUIDE = `# split - Split Large MCP Descriptions into Subsets
@@ -1187,7 +1187,7 @@ mcpcontract document spec.yaml --template card-view --output spec.html
 
 ### From MCP Description File
 \`\`\`bash
-mcpcontract document dump.yaml --output CAPABILITIES.md
+mcpcontract document dump.yaml --output SERVER-REFERENCE.md
 \`\`\`
 
 ### Reference (Concise) Mode

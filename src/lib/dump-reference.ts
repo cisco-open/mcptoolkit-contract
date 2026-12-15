@@ -201,7 +201,7 @@ export function renderDumpMarkdown(reference: DumpReference): string {
   lines.push('');
   lines.push('## When to use');
   lines.push('');
-  lines.push('Use `dump` to capture capabilities from a running MCP server for validation, documentation, migration, or version comparison.');
+  lines.push('Use `dump` to export the observed surface of a live MCP server as an MCP Description for validation, documentation, migration, or version comparison. The observation records MCP primitives (Tools, Resources, Resource Templates, and Prompts), server metadata, and represented protocol capabilities available in the selected connection and runtime context; it may be partial rather than the server\'s complete durable surface.');
   lines.push('');
   lines.push('## Connection modes');
   for (const mode of reference.modes) {

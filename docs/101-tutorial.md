@@ -16,7 +16,7 @@ cd mcptoolkit-contract && npm install && npm run build && npm install -g .
 mcpcontract --version
 ```
 
-## 1. Extract capabilities
+## 1. Export the observed server surface
 
 ```bash
 # Interactive wizard (easiest first run)
@@ -31,8 +31,10 @@ mcpcontract dump \
 ```
 
 Add `--verbose` to debug connection issues. The output is an
-[mcpdesc](users/reference/schemas.md) document describing every tool the server
-exposes, using stable mcpdesc `0.9.0` by default.
+[MCP Description](users/reference/schemas.md) of the server surface observed
+through this connection, using stable mcpdesc `0.9.0` by default. It records
+observed primitives and server metadata; it may be partial and does not promise
+to describe every runtime context or the server's complete durable surface.
 
 ## 2. Validate
 
@@ -76,7 +78,7 @@ changes are found, which gates CI automatically. The full changelog lands in
 
 ## What you just did
 
-- **Extracted** capabilities from a live MCP server
+- **Exported** the observed surface of a live MCP server
 - **Validated** the dump against the mcpdesc schema
 - **Rendered** human-readable documentation
 - **Compared** two versions and generated release notes

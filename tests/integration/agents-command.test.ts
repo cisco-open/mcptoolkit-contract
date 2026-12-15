@@ -139,7 +139,7 @@ describe('Agents Command Integration Tests', () => {
       expect(result).toContain('# Common Workflows');
       
       // Should include all command guides
-      expect(result).toContain('# dump - Extract MCP Server Capabilities');
+      expect(result).toContain('# dump - Export the Observed MCP Server Surface');
       expect(result).toContain('# validate - Validate Files Against Schemas');
       expect(result).toContain('# diff - Compare Server Versions');
       expect(result).toContain('# breaking - Detect Breaking Changes');

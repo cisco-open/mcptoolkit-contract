@@ -1,6 +1,6 @@
 # `dump`
 
-Extract capabilities from a live MCP server.
+Export the observed surface of a live MCP server as an MCP Description.
 
 Status: **preview** · CLI package: `2.4.0-rc.1`
 
@@ -10,7 +10,7 @@ mcpcontract dump [options]
 
 ## When to use
 
-Use `dump` to capture capabilities from a running MCP server for validation, documentation, migration, or version comparison.
+Use `dump` to export the observed surface of a live MCP server as an MCP Description for validation, documentation, migration, or version comparison. The observation records MCP primitives (Tools, Resources, Resource Templates, and Prompts), server metadata, and represented protocol capabilities available in the selected connection and runtime context; it may be partial rather than the server's complete durable surface.
 
 ## Connection modes
 - **Configuration file:** Recommended for saved server definitions and repeatable automation. Use --mcp-server when the file contains multiple servers.

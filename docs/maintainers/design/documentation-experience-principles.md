@@ -126,6 +126,13 @@ Documentation may combine generated and authored content:
 
 Authored terminology should use the established repository concepts, especially
 MCP Description, MCP protocol revision, CLI release, selector, and diff artifact.
+For mcpdesc terminology, use **Server Surface**, **Described Server Surface**,
+**Observation**, and **Primitive** as defined by the canonical specification.
+Tools, Resources, Resource Templates, and Prompts are primitives; reserve
+**Capability** for protocol features or behaviors represented by the Capabilities
+Object. Describe `dump` as exporting the *observed server surface*, not as
+extracting all capabilities, and do not imply an observation is complete across
+all runtime contexts.
 
 Generated documentation must be reproducible. Generated files should not be
 manually edited as a source of truth. The generator and source metadata belong

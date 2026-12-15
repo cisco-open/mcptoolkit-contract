@@ -2,7 +2,7 @@
 
 ## Overview
 
-When working with federation MCP servers or large-scale deployments that aggregate multiple backend services, you may encounter dumps with hundreds of tools, prompts, and resources. The `split` command helps you organize these capabilities into focused, manageable subsets for better documentation, analysis, and discoverability.
+When working with federation MCP servers or large-scale deployments that aggregate multiple backend services, you may encounter MCP Descriptions with many observed primitives. The `split` command currently organizes supported tool declarations into focused, manageable subsets for better documentation, analysis, and discoverability.
 
 ## When to Use Split
 
@@ -10,7 +10,7 @@ Use the split command when you need to:
 
 - **Organize by service**: Split federation server tools by backend service
 - **Domain separation**: Create separate documentation for different functional domains
-- **Focused analysis**: Compare changes in specific capability subsets
+- **Focused analysis**: Compare changes in specific tool subsets
 - **Team workflows**: Generate service-specific documentation for different teams
 - **Reduce cognitive load**: Work with manageable chunks instead of overwhelming lists
 

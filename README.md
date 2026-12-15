@@ -1,6 +1,6 @@
 # MCP Toolkit: Server Contract
 
-The `mcpcontract` CLI dumps capabilities from live MCP servers, and lets you create changelogs, detect breaking changes, and generate documentation.
+The `mcpcontract` CLI exports the observed surface of live MCP servers as MCP Description documents, and lets you create changelogs, detect breaking changes, and generate documentation.
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Status: pre-release](https://img.shields.io/badge/status-2.4.0--rc.1-orange.svg)](CHANGELOG.md)
@@ -43,7 +43,7 @@ npm install -g @cisco_open/mcptoolkit-contract
 # Verify installation
 mcpcontract --version
 
-# Extract the capabilities from a live MCP server 
+# Export the observed server surface as an MCP Description
 mcpcontract dump --transport streamable-http --url "https://learn.microsoft.com/api/mcp" --format yaml --output "dump.yaml"
 
 # Generate documentation in markdown format

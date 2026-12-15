@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Dump Command - Extract capabilities from a live MCP server
+ * Dump Command - Export the observed surface of a live MCP server
  */
 
 import { Command } from 'commander';
@@ -384,7 +384,7 @@ export function dumpCommand(): Command {
   const cmd = new Command('dump');
   
   cmd
-    .description('Extract capabilities from a live MCP server')
+    .description('Export the observed surface of a live MCP server as an MCP Description')
     .option('-w, --wizard', 'Launch interactive wizard mode')
     .option('-c, --config <path>', 'Path to MCP server config file (JSON/YAML)')
     .option('-s, --mcp-server <name>', 'Select specific server (only required when multiple servers defined)')

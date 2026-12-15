@@ -11,7 +11,7 @@ tests/
 ├── generators/            # Catalog → test generators
 ├── fixtures/              # Test data
 │   ├── catalogs/          # Catalog validator fixtures
-│   ├── dumps/             # Capability dump fixtures (used by unit tests)
+│   ├── dumps/             # MCP Description observation fixtures (used by unit tests)
 │   └── split/             # Split-config fixtures
 ├── check-doc-links.sh     # Documentation link validator
 └── run-manual-tests.sh    # Manual CLI smoke tests (requires running server)

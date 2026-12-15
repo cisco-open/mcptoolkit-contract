@@ -461,7 +461,7 @@ complete -F _mcpcontract_completion mcpcontract
 _mcp_contract() {
     local -a commands
     commands=(
-        'dump:Extract capabilities from a live MCP server'
+        'dump:Export the observed MCP server surface as an MCP Description'
         'discover:Inspect public connection and authorization metadata'
         'split:Split large MCP description into focused subsets'
         'convert:Show historical CLI conversion guidance'
@@ -781,7 +781,7 @@ _mcp_contract
     return `# mcpcontract completion for fish
 
 # Commands
-complete -c mcpcontract -f -n "__fish_use_subcommand" -a "dump" -d "Extract capabilities from a live MCP server"
+complete -c mcpcontract -f -n "__fish_use_subcommand" -a "dump" -d "Export the observed MCP server surface as an MCP Description"
 complete -c mcpcontract -f -n "__fish_use_subcommand" -a "discover" -d "Inspect public connection and authorization metadata"
 complete -c mcpcontract -n "__fish_use_subcommand" -a "split" -d "Split large MCP description into focused subsets"
 complete -c mcpcontract -n "__fish_use_subcommand" -a "convert" -d "Show historical CLI conversion guidance"

@@ -6,7 +6,7 @@ Quick reference for AI agents and developers extending this CLI tool.
 
 **mcpcontract** - CLI toolkit for MCP (Model Context Protocol) server contract management.
 
-**Purpose**: Extract capabilities from live MCP servers, validate against schemas, render documentation, and track changes between versions.
+**Purpose**: Export the observed surface of live MCP servers as MCP Description documents, validate schemas, render documentation, and track changes between versions.
 
 **Tech Stack**: TypeScript, Node.js 20+, Commander.js, Ajv, Handlebars, YAML
 
@@ -50,7 +50,7 @@ when creating or updating CLI documentation. It complements the
   examples, output streams, and exit codes.
 
 **Commands**: 
-- `dump` - Extract capabilities from live MCP server
+- `dump` - Export the observed surface of a live MCP server as an MCP Description
 - `split` - Split large dumps into focused subsets by filtering rules
 - `convert` - Show historical CLI guidance only; no conversion is performed
 - `project` - Export an effective protocol view or native MCP declaration
@@ -72,7 +72,7 @@ mcpcontract/
 ├── src/
 │   ├── index.ts              # CLI entry point (Commander setup)
 │   ├── commands/             # Command implementations
-│   │   ├── dump.ts          # ✅ Extract server capabilities
+│   │   ├── dump.ts          # ✅ Export the observed server surface
 │   │   ├── split.ts         # ✅ Split large dumps (Phase 1: tools)
 │   │   ├── convert.ts       # ✅ Historical conversion guidance
 │   │   ├── project.ts       # ✅ Export effective/native protocol views
@@ -88,7 +88,7 @@ mcpcontract/
 │   │   └── agents.ts        # ✅ AI-optimized command reference
 │   └── lib/                  # Core libraries
 │       ├── client.ts         # MCP client wrapper
-│       ├── dumper.ts         # Capability extraction
+│       ├── dumper.ts         # Collect the observed server surface
 │       ├── config.ts         # Config parser
 │       ├── formatters.ts     # JSON/YAML/Markdown output
 │       ├── mcpdesc-diagnostics.ts # Format structured MCP Description diagnostics
@@ -137,7 +137,7 @@ mcpcontract/
 │   ├── run-manual-tests.sh   # Manual CLI test suite
 │   ├── fixtures/             # Test data
 │   │   ├── configs/          # MCP configs
-│   │   ├── dumps/            # Capability dumps
+│   │   ├── dumps/            # MCP Description and observation fixtures
 │   │   └── split/            # Split configs and dumps
 │   ├── generators/           # ✅ Test generators
 │   │   └── catalog-test-generator.ts  # Auto-generate from catalog

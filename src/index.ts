@@ -41,7 +41,7 @@ program
       return `${command.name()} ${usage}`.trim();
     },
   })
-  .description('Comprehensive MCP server contract toolkit - dumps capabilities, generates changelogs and renders documentation')
+  .description('Comprehensive MCP server contract toolkit - exports observed server surfaces, generates changelogs and renders documentation')
   .version(version)
   .addHelpText('after', '\nFor AI coding assistants (Copilot, Claude, etc.): Use "mcpcontract agents" for optimized command reference');
 
