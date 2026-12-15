@@ -35,4 +35,12 @@ describe('dump reference framework', () => {
     const current = readFileSync('docs/users/reference/commands/dump.md', 'utf8');
     expect(current).toContain(renderDumpMarkdown(reference).trim());
   });
+
+  it('keeps rare OAuth details in the dedicated online guide', () => {
+    const guide = readFileSync('docs/users/reference/commands/dump-authentication.md', 'utf8');
+    expect(guide).toContain('--oauth-callback-url');
+    expect(guide).toContain('--oauth-client-secret-file');
+    expect(guide).toContain('Dynamic Client Registration');
+    expect(renderDumpMarkdown(reference)).toContain('[Dump Authentication and OAuth](dump-authentication.md)');
+  });
 });

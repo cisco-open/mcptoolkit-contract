@@ -5,6 +5,7 @@ The command pages describe purpose, examples, output behavior, and automation co
 ## Inspect and capture
 
 - [`dump`](dump.md) - extract capabilities from a live MCP server
+- [Dump authentication and OAuth](dump-authentication.md) - detailed HTTP/SSE authentication, callback, client-registration, and troubleshooting guide
 - [`discover`](discover.md) - inspect public endpoint and authorization metadata
 
 ## Validate and maintain

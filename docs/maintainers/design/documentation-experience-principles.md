@@ -214,3 +214,26 @@ Material documentation choices must be recorded with:
 - **Shared components:** in-memory typed metadata and Markdown generators.
 - **Reconsider when:** a concrete IDE, generator, host, extension, or automation
   client requires a versioned machine-readable command contract.
+
+### ADR 3: Online detailed OAuth guide before a CLI detail command
+
+- **Problem:** rare OAuth callback, registration, scope, and secret cases need
+  more explanation than belongs in the default `agents --command dump` context.
+- **Options:** add a dedicated CLI topic/command now, repeat the details in the
+  agent output, or publish one detailed online guide linked by both human and
+  agent documentation.
+- **Selected:** publish the detailed online guide first and link it from the
+  generated dump reference and focused agent guide. Keep common OAuth mode
+  selection in the agent guide. Do not add a new CLI command for detail retrieval
+  in this phase.
+- **Human impact:** one complete guide is available through the command
+  reference for callback setup, client registration, secret handling, scopes,
+  and troubleshooting.
+- **Agent impact:** common invocations stay concise; agents can follow the
+  online link for rare subcases and use `mcpcontract dump --help` for syntax in
+  the installed CLI.
+- **Shared components:** one guide descriptor supplies the generated web link
+  and the focused agent link; option syntax remains sourced from Commander.
+- **Reconsider when:** agents cannot reliably access the online guide, the guide
+  does not match the installed CLI version, or a concrete workflow requires
+  expanded detail directly from the CLI.

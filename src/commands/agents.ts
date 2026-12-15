@@ -10,6 +10,7 @@
  */
 
 import { Command } from 'commander';
+import { DUMP_AUTHENTICATION_GUIDE } from '../lib/dump-reference.js';
 
 // ============================================================================
 // OVERVIEW - Main agent guide with all workflows
@@ -305,7 +306,7 @@ mcpcontract dump \\
   --output dump.json
 \`\`\`
 
-### HTTP Transport with OAuth Discovery
+### HTTP Transport with Automatic OAuth Discovery
 \`\`\`bash
 mcpcontract dump \\
   --transport streamable-http \\
@@ -313,6 +314,8 @@ mcpcontract dump \\
   --auth auto \\
   --output dump.json
 \`\`\`
+
+Use \`--auth oauth\` instead of \`auto\` when authentication is required. OAuth applies to HTTP/SSE transports, not stdio.
 
 ### Output to YAML (Human-Readable)
 \`\`\`bash
@@ -374,18 +377,11 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 - \`--ping\` - Probe ping support and latency only for legacy MCP protocol eras; never sent to modern protocols
 
 ### OAuth
-- \`--auth none\` - Do not attempt authentication (default)
-- \`--auth auto\` - Probe OAuth metadata and fall back to unauthenticated access when unavailable
+- \`--auth none\` - Do not attempt OAuth (default)
+- \`--auth auto\` - Discover OAuth; continue without it if discovery metadata is unavailable
 - \`--auth oauth\` - Require OAuth discovery and authentication
-- \`--oauth-scope <scope>\` - Request exactly these scopes (repeatable); overrides challenge and resource metadata selection
-- \`--oauth-resource <uri>\` - Override the discovered resource parameter
-- \`--oauth-callback-port <port>\` - Local callback listener port (default: 6274)
-- \`--oauth-callback-url <url>\` - Exact redirect URI; non-loopback URLs must use HTTPS
-- \`--oauth-client-id <id>\` - Use a pre-registered client; required when the server has no dynamic client registration (accepts \`\${VAR}\`)
-- \`--oauth-client-secret <secret>\` - Confidential client secret; pass \`'\${VAR}'\` to keep it out of shell history and the process list
-- \`--oauth-client-secret-file <path>\` - Read the confidential client secret from a file
 
-OAuth usually requires browser interaction. Use \`--auth oauth\` when authentication is required and \`--oauth-callback-url\` when the provider requires an exact redirect URI.
+For callback URLs and ports, pre-registered clients, scopes, secret handling, and OAuth troubleshooting, see the [detailed online authentication guide](${DUMP_AUTHENTICATION_GUIDE.onlineUrl}). Use \`mcpcontract dump --help\` for the installed option syntax.
 
 ### Diagnostic Behavior
 - CORS detection runs for network transports by default. It checks preflight handling, CORS headers, and session-header exposure, then reports whether the server appears usable from a browser-based MCP client.
@@ -415,8 +411,9 @@ A dump file containing:
 Do not expand the default response with every callback, credential, protocol, and capture variant. When the case is rare or the common troubleshooting steps are insufficient, direct the user to:
 
 - The detailed dump reference: \`docs/users/reference/commands/dump.md\`
+- OAuth and authentication guide: ${DUMP_AUTHENTICATION_GUIDE.onlineUrl}
 - Exact installed syntax: \`mcpcontract dump --help\`
-- OAuth and connection subcases: narrow the failure first, then consult the detailed callback or diagnostics sections
+- For another subcase, identify whether it concerns discovery, scopes, client registration, secrets, or the callback before consulting the detailed guide.
 
 ## Troubleshooting
 
@@ -425,10 +422,9 @@ Do not expand the default response with every callback, credential, protocol, an
 - Test server manually first: \`node server.js\`
 - Check server logs for startup errors
 
-### OAuth callback port is busy
-- By default, dump listens on \`http://127.0.0.1:6274/oauth/callback\`
-- If 6274 is busy and you did not set callback options, dump retries with a random loopback port up to 3 times
-- If your provider requires a fixed redirect URI, set \`--oauth-callback-url\` to the exact URI you registered
+### OAuth callback or client registration issue
+- Identify whether the failure concerns discovery, scopes, client registration, credentials, or the callback.
+- Follow the [detailed authentication guide](${DUMP_AUTHENTICATION_GUIDE.onlineUrl}) for that subcase.
 
 ### Protocol version mismatch
 - Use \`--protocol auto\` to probe modern discovery and fall back to legacy initialize

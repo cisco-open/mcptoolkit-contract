@@ -168,6 +168,9 @@ mcpcontract validate dump.json --schema mcpdesc
 - Use --protocol 2026-07-28 to require modern discovery.
 - Use --ping only for legacy protocol eras.
 
+## Detailed guides
+- [Dump Authentication and OAuth](dump-authentication.md) - OAuth modes, scopes, registered clients, callback URLs, secrets, and troubleshooting.
+
 ## Related commands
 - `mcpcontract validate`
 - `mcpcontract document`

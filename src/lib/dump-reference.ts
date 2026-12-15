@@ -9,6 +9,13 @@ export interface DumpReferenceExample {
   notes?: string;
 }
 
+export const DUMP_AUTHENTICATION_GUIDE = {
+  title: 'Dump Authentication and OAuth',
+  path: 'dump-authentication.md',
+  onlineUrl: 'https://github.com/cisco-open/mcptoolkit-contract/blob/main/docs/users/reference/commands/dump-authentication.md',
+  description: 'OAuth modes, scopes, registered clients, callback URLs, secrets, and troubleshooting.',
+};
+
 export interface DumpReference {
   name: 'dump';
   description: string;
@@ -37,6 +44,7 @@ export interface DumpReference {
     capture: string;
     wireReport: string;
   };
+  detailedGuides: typeof DUMP_AUTHENTICATION_GUIDE[];
   troubleshooting: { title: string; guidance: string[] }[];
   related: string[];
 }
@@ -131,6 +139,7 @@ export function buildDumpReference(command: Command, packageVersion: string): Du
       capture: '--report-capture requires --report and may expose sensitive SDK-parsed declarations.',
       wireReport: '--protocol-wire-report is opted-in and may expose sensitive JSON-RPC contents; it must use a distinct path.',
     },
+    detailedGuides: [DUMP_AUTHENTICATION_GUIDE],
     troubleshooting: [
       { title: 'Server will not connect', guidance: ['Verify the URL or stdio command.', 'Try --verbose and a dump report.', 'Check server logs and transport compatibility.'] },
       { title: 'OAuth callback is unavailable', guidance: ['Check whether port 6274 is occupied.', 'Set --oauth-callback-port or --oauth-callback-url.', 'Use an HTTPS redirect for a non-loopback tunnel.'] },
@@ -173,7 +182,7 @@ export function renderDumpTerminal(reference: DumpReference): string {
   }
   lines.push('  -h, --help                    Display help for command');
   lines.push('');
-  lines.push('For advanced workflows and behavior details:');
+  lines.push('For agent-oriented guidance and task-focused examples:');
   lines.push('  mcpcontract agents --command dump');
   return lines.join('\n');
 }
@@ -248,6 +257,11 @@ export function renderDumpMarkdown(reference: DumpReference): string {
   for (const item of reference.troubleshooting) {
     lines.push(`### ${item.title}`);
     for (const guidance of item.guidance) lines.push(`- ${guidance}`);
+  }
+  lines.push('');
+  lines.push('## Detailed guides');
+  for (const guide of reference.detailedGuides) {
+    lines.push(`- [${guide.title}](${guide.path}) - ${guide.description}`);
   }
   lines.push('');
   lines.push('## Related commands');
