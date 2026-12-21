@@ -317,7 +317,7 @@ steps:
   - id: runtime.cors
   - id: runtime.ping
   - id: runtime.pagination         # dump --report only
-  - id: surface.summary            # dump --report only: counts, capabilities, tool-level auth hints
+  - id: surface.summary            # dump --report only: primitive counts, server protocol capabilities, tool-level auth hints
 findings:
   - code: AUTH_CHALLENGE_GET_405
     severity: warning
@@ -447,7 +447,7 @@ Next step
 - The `output` block records the mcpdesc version and the SHA-256 of the emitted
   bytes. This fills `mcpdescSha256` at collection time instead of afterwards
   (O-A4).
-- `surface.summary` records counts per capability type and capability keys,
+- `surface.summary` records counts per primitive type and advertised server capability keys,
   which the Observatoire currently copies by hand (O-A5). It also records
   **tool-level auth hints** found in tool `_meta`, such as `securitySchemes`
   and `mcp/www_authenticate` (O-A9). These hints often describe per-tool scopes

@@ -6,7 +6,7 @@
  * Integration Tests for Full Workflow
  * 
  * Tests the complete workflow:
- * 1. diff: Compare two capability dumps
+ * 1. diff: Compare two MCP Description documents of observed server surfaces
  * 2. breaking: Analyze diff for breaking changes
  * 3. changelog: Generate human-readable changelog
  */

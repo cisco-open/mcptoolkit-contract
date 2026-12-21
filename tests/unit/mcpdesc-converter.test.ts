@@ -127,6 +127,8 @@ describe('mcpdesc-converter', () => {
         selector: '0.9.0-draft.4',
       })).toThrow();
       expect(contractDumpToMcpDescription(minimalDump()).mcpdesc).toBe('0.9.0');
+      expect(() => contractDumpToMcpDescription(minimalDump(), { toVersion: '0.9.1' }))
+        .toThrow('Unsupported MCP Description output version');
     });
 
     it('uses stable 0.9.0 for requested output and rejects retired selectors', () => {

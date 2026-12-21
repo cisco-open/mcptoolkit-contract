@@ -6,20 +6,24 @@ Companion design doc: [architecture.md](architecture.md) (module-level overview)
 
 ---
 
-## 1. Scope and Two-Artifact Model
+## 1. Current Artifact Model and Historical Decision
 
-mcpcontract works with two related but distinct artifacts:
+`mcpcontract dump` emits an MCP Description of the server surface observed
+through the selected connection and runtime context. The observation may be
+partial; it need not represent every context or the complete durable surface.
+In mcpdesc terminology, Tools, Resources, Resource Templates, and Prompts are
+**Primitives**. **Capabilities** are protocol features or behaviors.
 
 | Artifact | Schema | Produced by | Purpose |
 |---|---|---|---|
-| **Dump** | `dump/0.3.8` (internal) | `mcpcontract dump` | Snapshot of a live server at time *T* |
-| **MCP Description** (mcpdesc) | `mcp-description/0.7.0` (external spec) | `mcpcontract dump`, `mcpcontract convert` | Formal capability declaration ("OpenAPI for MCP") |
+| **MCP Description** (mcpdesc) | Versioned external specification | `mcpcontract dump`, `mcpcontract migrate`, `mcpcontract project` | Description of a complete or partial server surface, including primitives and protocol capabilities |
+| **Legacy ContractDump** | Historical internal schema | Older `mcpcontract dump` releases | Pre-v0.25.0 observation format retained for migration compatibility |
 
-**Arbitration: why two schemas instead of one?**
+**Historical arbitration: why two schemas instead of one?**
 
-- **Ownership separation.** mcpdesc is an external specification we contribute to; the dump is an internal observation record we control.
-- **Concern separation.** Dump is *observational* (what was answered when we asked), mcpdesc is *declarative* (what the server claims to offer).
-- **Update cadence.** Dumps evolve with the MCP protocol; mcpdesc evolves with tooling needs. Coupling them would slow both.
+- **Ownership separation.** mcpdesc is an external specification; the old ContractDump was an internal observation record.
+- **Concern separation.** The old ContractDump recorded what a particular connection observed. MCP Description can represent complete or partial described server surfaces and explicitly records protocol applicability.
+- **Update cadence.** The old internal format evolved with the CLI. Since v0.25.0, `dump` emits MCP Description directly; this two-format rationale is historical, not the current artifact model.
 
 A standalone alternative to the ADL-profile-based mcpdesc was explored (see `dust/.../36-MCP-DESCRIPTION-STANDALONE.md`) but rejected: building on the IETF ADL draft reuses its envelope (lifecycle, data_classification, security) and gains future interop, at the cost of a thin profile layer.
 
@@ -47,7 +51,7 @@ Each command takes structured input and produces a versioned artifact that the n
 
 ### 3.1 dump
 
-Extracts every capability surface (tools, resources, resource templates, prompts) plus protocol metadata from a live server.
+Exports the server surface observed through a live connection: MCP primitives (tools, resources, resource templates, prompts), server metadata, and represented protocol capabilities. The observation can be partial for the selected connection and runtime context.
 
 **Key implementation choices:**
 
@@ -141,13 +145,13 @@ Compatibility rules live in two parallel structures:
 
 ## 6. Protocol & Transport Detection
 
-Dump captures several MCP protocol features beyond the basic capability surface. Each feature ships as an optional field in `dumpExecution` (forward-compatible), with passive detection during normal operation.
+Dump records several MCP protocol features beyond the observed primitive declarations. Each feature ships as an optional field in `dumpExecution` (forward-compatible), with passive detection during normal operation.
 
 ### 6.1 Pagination (v0.19.0)
 
 **Problem:** Pre-v0.19.0 `dump` called `listTools()` / `listResources()` / `listPrompts()` once and stored the result. MCP supports cursor-based pagination via `nextCursor`. For large servers, **dumps were silently truncated** to the first page (typically 50 items).
 
-**Fix:** Introduced exhaustive list methods in [client.ts](../../../src/lib/client.ts) (`listToolsComplete`, etc.) that loop on `nextCursor` until null, accumulating items. Per-capability records are written to `dumpExecution.paginationSupport`:
+**Fix:** Introduced exhaustive list methods in [client.ts](../../../src/lib/client.ts) (`listToolsComplete`, etc.) that loop on `nextCursor` until null, accumulating items. Per-primitive-type records are written to `dumpExecution.paginationSupport`:
 
 ```json
 {

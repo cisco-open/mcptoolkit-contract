@@ -6,8 +6,8 @@ For demonstration the examples use placeholder names (`my-server`, `http://local
 
 ## What You'll Learn
 
-- Extract capabilities from a running MCP server
-- Validate capability dumps against the schema
+- Export the server surface observed through a connection as an MCP Description
+- Validate the MCP Description against its schema
 - Render human-readable documentation
 - Compare two versions and generate a changelog with breaking-change analysis
 
@@ -17,7 +17,7 @@ For demonstration the examples use placeholder names (`my-server`, `http://local
 
 ---
 
-## Step 1: Extract Server Capabilities
+## Step 1: Export the Observed Server Surface
 
 **Interactive wizard (recommended for first time):**
 

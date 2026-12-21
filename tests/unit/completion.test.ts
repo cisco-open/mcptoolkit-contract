@@ -18,8 +18,13 @@ describe('Bash Completion', () => {
     expect(script).not.toContain('0.9.0-rc.1');
     expect(script).not.toContain('0.9.0-draft.4');
     expect(script).toContain('normalize');
+    expect(script).toContain(shell === 'fish'
+      ? '__fish_seen_subcommand_from normalize" -l selector'
+      : shell === 'zsh' ? '--selector[MCP Description selector]' : '--selector --format --key-order');
     expect(script).not.toContain('0.9.0-draft.3');
     expect(script).toContain(shell === 'fish' ? '-l to-version' : '--to-version');
+    expect(script).toContain(shell === 'fish' ? '-l report-capture' : '--report-capture');
+    expect(script).toContain(shell === 'fish' ? '-l protocol-wire-report' : '--protocol-wire-report');
   });
 
   it.each(['bash', 'zsh', 'fish'])('includes migration ordering and the maintained target in %s', (shell) => {
@@ -67,7 +72,7 @@ printf '%s\\n' "\${COMPREPLY[@]}"
 
   it('should include all commands in completion', () => {
     const script = generateCompletion();
-    const commands = ['dump', 'normalize', 'validate', 'document', 'diff', 'breaking', 'changelog', 'completion', 'rules', 'agents'];
+    const commands = ['dump', 'discover', 'normalize', 'validate', 'document', 'diff', 'breaking', 'changelog', 'completion', 'rules', 'agents'];
     
     for (const cmd of commands) {
       expect(script).toContain(cmd);
@@ -184,7 +189,7 @@ describe('Zsh Completion', () => {
 
   it('should include command descriptions', () => {
     const script = generateCompletion();
-    expect(script).toContain('dump:Extract capabilities from a live MCP server');
+    expect(script).toContain('dump:Export the observed MCP server surface as an MCP Description');
     expect(script).toContain('rules:Browse and explore rules catalog');
   });
 

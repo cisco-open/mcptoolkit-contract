@@ -15,11 +15,11 @@ import { formatJSON, formatYAML } from '../lib/formatters.js';
 import { formatMcpDescriptionDiagnostic } from '../lib/mcpdesc-diagnostics.js';
 import { parseMcpDescriptionInput } from '../lib/mcpdesc-io.js';
 import {
-  getMcpDescriptionSelector,
   isMcpDescDocument,
   projectMcpDescriptionView,
   type McpDescDocument,
 } from '../lib/mcpdesc-converter.js';
+import { resolveMcpDescriptionSelection } from '../lib/mcpdesc-target.js';
 
 interface ProjectOptions {
   view: 'effective' | 'native';
@@ -84,10 +84,6 @@ async function runProject(input: string, options: ProjectOptions): Promise<void>
   }
 
   const document = parsed.value as unknown as McpDescDocument;
-  const selector = getMcpDescriptionSelector(
-    document,
-    options.selector as SupportedCoreSpecification | undefined,
-  );
   let result: unknown;
 
   if (options.view === 'effective') {
@@ -97,10 +93,14 @@ async function runProject(input: string, options: ProjectOptions): Promise<void>
     if (options.keyOrder) {
       throw new Error('--key-order is only available with --view native');
     }
-    result = projectMcpDescriptionView(document, options.protocolVersion, selector);
+    result = projectMcpDescriptionView(
+      document,
+      options.protocolVersion,
+      options.selector as SupportedCoreSpecification | undefined,
+    );
   } else {
-    if (document.mcpdesc !== '0.9.0') {
-      throw new Error('Native projection requires MCP Description 0.9.0; migrate explicitly first');
+    if (document.mcpdesc !== '0.9.0' && document.mcpdesc !== '0.9.1') {
+      throw new Error('Native projection requires MCP Description 0.9.0 or 0.9.1; migrate explicitly first');
     }
     if (!options.protocolVersion) {
       throw new Error('--protocol-version is required with --view native');
@@ -115,8 +115,11 @@ async function runProject(input: string, options: ProjectOptions): Promise<void>
       throw new Error('--kind must be tool, resource, resourceTemplate, or prompt');
     }
 
+    const selection = resolveMcpDescriptionSelection(document, options.selector);
     const projection = projectMcpNativeValue(document, {
-      selector: selector as ProjectMcpNativeValueOptions['selector'],
+      ...(selection.selectorForLibrary
+        ? { selector: selection.selectorForLibrary as ProjectMcpNativeValueOptions['selector'] }
+        : {}),
       protocolVersion: options.protocolVersion as SupportedProtocolVersion,
       kind: options.kind,
       keyOrder: options.keyOrder ?? 'preserve',

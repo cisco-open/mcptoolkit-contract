@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- toc -->
 
 - [[Unreleased]](#unreleased)
+- [[2.4.0-rc.2] - 2026-12-21](#240-rc2---2026-12-21)
 - [[2.4.0-rc.1] - 2026-11-29](#240-rc1---2026-11-29)
 - [[2.3.0] - 2026-11-28](#230---2026-11-28)
 - [[2.2.1] - 2026-11-20](#221---2026-11-20)
@@ -42,6 +43,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0-rc.2] - 2026-12-21
+
+### Added
+
+- Added preview processing for MCP Description `0.9.1` using the library default from `@mcpdesc/core` `0.14.0-rc.3` and `@mcpdesc/validator` `0.15.0-rc.3` (selector `0.9.1-rc.2`). Schema-less inputs defer selector choice to the libraries; stable `0.9.0` remains the default dump format and migration target, and preview dump output is not supported.
+- `dump --report-capture` includes SDK-parsed pre-conversion declarations in a diagnostics report, and `--protocol-wire-report` records sensitive transport-level JSON-RPC messages for troubleshooting.
+- Added a detailed online `dump` authentication and OAuth guide covering discovery, registered clients, scopes, secrets, callback URLs, and troubleshooting.
+
+### Changed
+
+- Dump reports include sanitized invocation options and retain completed capture counts and runtime data on validation failures. Prompt validation errors identify the affected prompt.
+- Refined `dump` help for humans and coding agents: terminal help links to focused agent guidance, while the agent guide directs complex OAuth cases to the detailed online guide. This documentation refactor is limited to `dump` for this release.
+- Updated current dump documentation to describe an observed server surface and distinguish MCP primitives from protocol capabilities.
+
 ## [2.4.0-rc.1] - 2026-11-29
 
 ### Added
@@ -52,7 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   evidence files with SHA-256 hashes. Supported output formats are text, JSON,
   YAML, and Markdown.
 - Added `dump --report <path>` for a machine-readable or human-readable report
-  of the actual dump attempt, including runtime observations and capability
+  of the actual dump attempt, including runtime observations and primitive
   counts. The report is written on success and on failure and may use JSON,
   YAML, or Markdown inferred from its file extension.
 - Added `discover --evidence-dir` and `--timeout` for reproducible public
@@ -311,7 +326,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   prefixes, and servers without prompts no longer emit an SDK debug trace.
 - Stateful Streamable HTTP dumps now fall back to the canonical
   \`Mcp-Session-Id\` header name when raw response-header inspection is
-  unavailable, instead of failing after capability extraction.
+  unavailable, instead of failing after server-surface collection.
 
 ## [2.0.0-rc.1] - 2026-09-01
 
@@ -730,7 +745,8 @@ This release consolidates pre-1.0 development into a single, stable v1.0 line. P
 - License: Apache-2.0
 - Repository: `github.com/cisco-open/mcptoolkit-contract`
 
-[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.1...HEAD
+[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.2...HEAD
+[2.4.0-rc.2]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.1...v2.4.0-rc.2
 [2.4.0-rc.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.3.0...v2.4.0-rc.1
 [2.3.0]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.0...v2.2.1

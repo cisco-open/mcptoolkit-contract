@@ -62,6 +62,15 @@ OAuth callback listener failures also use exit code `1`. In particular:
 This is the exit code contract used for CI/CD gating. `set -e` scripts should
 only gate on `breaking`, not on `diff` or `changelog`.
 
+### `discover`
+
+| Code | Meaning |
+|---|---------|
+| `0` | Discovery report written successfully |
+| `1` | Discovery or output error |
+
+`discover` never authenticates or initializes the MCP server.
+
 ### `compare`
 
 Same contract as `breaking` (it runs the full `diff → breaking → changelog`
@@ -70,8 +79,8 @@ pipeline internally):
 | Code | Meaning |
 |------|---------|
 | `0` | No breaking changes detected — or `--exit-zero` was passed |
-| `1` | One or more breaking changes detected (suppressed by `--exit-zero`) |
-| `2` | Error — never suppressed by `--exit-zero` |
+| `1` | One or more breaking changes detected (suppressed by `--exit-zero`), or a current Commander parser error that will be remapped to `2` in a future release |
+| `2` | Operation error — never suppressed by `--exit-zero` |
 
 ### `split`
 
@@ -94,10 +103,11 @@ pipeline internally):
 
 | Code | Meaning |
 |------|---------|
-| `0` | Conversion succeeded |
-| `1` | Any error — bad input, unsupported format, parse failure |
+| `0` | Historical guidance printed successfully |
+| `1` | Guidance mode or invocation error |
 
-> `convert` is deprecated and will be removed in a future release.
+`convert` is guidance-only in current releases. It does not read or write
+contract files. Use `migrate` for supported 0.8.0 to 0.9.0 upgrades.
 
 ### `completion`, `rules`, `agents`
 

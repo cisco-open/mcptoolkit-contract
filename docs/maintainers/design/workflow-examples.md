@@ -4,43 +4,43 @@ This document provides end-to-end examples of using `mcpcontract` for different 
 
 ## Workflow 1: Document a Live Server
 
-**Goal**: Extract a server's capabilities and publish human-readable documentation.
+**Goal**: Export the server surface observed through a connection as an MCP Description and publish human-readable documentation.
 
-### Step 1: Extract Capabilities
+### Step 1: Export the Observed Server Surface
 
 ```bash
 # Start your MCP server (if local)
 node dist/index.js &
 
-# Dump capabilities → mcpdesc
+# Export the observed server surface → MCP Description
 mcpcontract dump \
   --server-name "openapi-analyzer" \
   --transport streamable-http \
   --url "http://localhost:3001/mcp" \
-  --output capabilities.mcpdesc.json \
+  --output observed-surface.mcpdesc.json \
   --pretty
 ```
 
-**Output**: `capabilities.mcpdesc.json` containing all tools, resources, prompts, etc.
+**Output**: `observed-surface.mcpdesc.json`, an MCP Description of the observed primitives and server metadata. The observation may be partial for the selected connection and runtime context.
 
 ### Step 2: Validate the Dump
 
 ```bash
-mcpcontract validate capabilities.mcpdesc.json --schema mcpdesc --strict
+mcpcontract validate observed-surface.mcpdesc.json --schema mcpdesc --strict
 ```
 
 ### Step 3: Render Documentation
 
 ```bash
 # Markdown reference
-mcpcontract document capabilities.mcpdesc.json \
+mcpcontract document observed-surface.mcpdesc.json \
   --template reference-documentation \
   --output REFERENCE.md
 
 # Interactive HTML card view
-mcpcontract document capabilities.mcpdesc.json \
+mcpcontract document observed-surface.mcpdesc.json \
   --template card-view \
-  --output capabilities.html
+  --output observed-surface.html
 ```
 
 ---
@@ -143,18 +143,18 @@ jobs:
         run: |
           node dist/index.js &
           sleep 5
-      - name: Dump capabilities
+      - name: Export observed server surface
         run: |
           mcpcontract dump \
             --server-name "my-server" \
             --transport streamable-http \
             --url "http://localhost:3001/mcp" \
-            --output capabilities.mcpdesc.json --pretty
+            --output observed-surface.mcpdesc.json --pretty
       - name: Validate
-        run: mcpcontract validate capabilities.mcpdesc.json --schema mcpdesc --strict
+        run: mcpcontract validate observed-surface.mcpdesc.json --schema mcpdesc --strict
       - name: Render documentation
         run: |
-          mcpcontract document capabilities.mcpdesc.json \
+          mcpcontract document observed-surface.mcpdesc.json \
             --template reference-documentation \
             --output docs/REFERENCE.md
       - name: Commit updates
@@ -197,7 +197,7 @@ version: {{info.version}}
 ### Step 2: Render with the Custom Template
 
 ```bash
-mcpcontract document capabilities.mcpdesc.json \
+mcpcontract document observed-surface.mcpdesc.json \
   --template templates/internal-docs.md.hbs \
   --output docs/mcp-servers/openapi-analyzer.md
 ```
@@ -224,10 +224,10 @@ Error: connect ECONNREFUSED 127.0.0.1:3001
 
 **Solution**: Run `mcpcontract validate <file> --schema mcpdesc` for the full error list. If the dump was created with an older CLI, regenerate it with the current version.
 
-### Issue: Missing Capabilities in Dump
+### Issue: Expected Primitives Missing from the Observation
 
 ```
-✓ Loaded capability dump (0 tools, 0 resources, 0 prompts)
+✓ Loaded MCP Description observation (0 tools, 0 resources, 0 prompts)
 ```
 
 **Solution**: Ensure the server was running and accessible during the dump. Check server logs and authentication headers.

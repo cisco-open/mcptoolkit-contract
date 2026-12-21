@@ -5,7 +5,14 @@ This folder contains user-facing documentation for **mcpcontract**.
 ## Start here
 
 - [../101-tutorial.md](../101-tutorial.md) — 5-minute getting-started walkthrough
-- [../../README.md](../../README.md) — project overview and command reference
+- [../../README.md](../../README.md) — project overview and lifecycle
+- [reference/commands/README.md](reference/commands/README.md) — one-page command reference
+
+## AI-assisted use
+
+- Run `mcpcontract agents` for the overview.
+- Run `mcpcontract agents --command <name>` for focused command guidance.
+- Run `<command> --help` for the exact syntax in the installed release.
 
 ## CI/CD
 

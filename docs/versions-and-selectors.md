@@ -1,8 +1,9 @@
 # Versions and Selectors User Guide
 
-Applies to CLI 2.2.1. Historical releases retain their documented
-behavior. Check your installed CLI's `--help` and release compatibility guidance
-before relying on an option or supported selector.
+This guide describes this checkout, including unreleased preview support.
+Historical releases retain their documented behavior. Check your installed
+CLI's `--help` and release compatibility guidance before relying on an option
+or supported selector.
 
 ## Which Version Is Which?
 
@@ -34,7 +35,9 @@ The CLI chooses rules in this order:
 3. The maintained default for the document's declared format.
 
 Neither `$schema` nor `--selector` is required when the format has a supported
-default. A schema-less `0.9.0` document uses the stable `0.9.0` rules.
+default. A schema-less `0.9.0` document uses the stable `0.9.0` rules. A
+schema-less `0.9.1` document uses the installed libraries' default rules. Pin
+the CLI and selector when exact rules matter across library updates.
 
 To select rules through the document itself, include a recognized schema URI:
 
@@ -79,7 +82,8 @@ analysis artifacts and catalog; they do not select mcpdesc validation rules.
 ## Output and Migration Defaults
 
 New dumps and `migrate` default to stable `0.9.0`. Use `--to-version 0.8.0` to
-explicitly emit the previous stable format.
+explicitly emit the previous stable format. Dumping or migrating to `0.9.1` is
+not supported. Migrating a `0.9.1` input to `0.9.0` is rejected as a downgrade.
 
 Use `--to-version` on `dump` to choose the output format:
 
@@ -105,16 +109,17 @@ actually used and whether selection was explicit, schema-derived, or default.
 
 ## Compatibility and Reproducibility
 
-CLI support is intentionally narrower than the underlying libraries. This CLI
-supports stable 0.9.0 and retires draft and RC identities. Use a matching older
-CLI release when those rules are needed; a recognized URI does not guarantee
-continued support. Unsupported selections fail rather than silently adopting
-different rules.
+CLI support is intentionally narrower than the underlying libraries. This
+checkout supports original `0.8.0`, its maintained revision, stable `0.9.0`,
+and preview format `0.9.1`. Older snapshots are not supported. A recognized URI
+does not guarantee continued support; an
+unsupported explicit or schema-derived pin fails instead of silently adopting
+different rules. Native projection supports `0.9.0` and preview `0.9.1`.
 
-This CLI supports original `0.8.0`, its maintained revision, and stable `0.9.0`.
-Drafts and RCs are retired by the current upstream packages; use a matching
-historical CLI to reproduce them.
-Native projection requires `0.9.0`.
+In `0.9.1`, a present non-empty root list asserts completeness in its context.
+Review filtered `split` outputs in their intended context before treating them
+as complete server descriptions. Dump output remains stable-only because a
+capture describes an observed surface, not necessarily a complete list.
 
 Pin the CLI version in automation. Add an explicit selector when exact rule
 behavior matters, particularly when a schema URI is shared. This CLI rejects

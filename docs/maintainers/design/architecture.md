@@ -11,9 +11,9 @@
 │                          mcpcontract CLI Tool                            │
 └─────────────────────────────────────────────────────────────────────────┘
 
-  Capability extraction & documentation        Change tracking
+       Observed server surfaces & documentation     Change tracking
   ──────────────────────────────────────       ──────────────────────────
-   dump      Extract live server → mcpdesc       diff       Structural diff
+       dump      Export observed surface → mcpdesc   diff       Structural diff
    convert   Legacy dump ⇄ mcpdesc               breaking   Apply compat rules
    split     Partition a federation dump         changelog  Human-readable notes
    validate  Schema-check an mcpdesc
@@ -88,7 +88,7 @@
          │            lib/ (Shared Logic)
          │
          ├─── client.ts            MCP client wrapper
-         ├─── dumper.ts            Capability extraction
+         ├─── dumper.ts            Observed server surface collection
          ├─── config.ts            Config parsing
          ├─── formatters.ts        JSON/YAML/Markdown output
          ├─── mcpdesc-converter.ts dump ⇄ mcpdesc

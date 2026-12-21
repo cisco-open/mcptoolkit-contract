@@ -518,7 +518,7 @@ export function projectMcpDescriptionView(
   requestedProtocolVersion?: string,
   requestedSelector?: SupportedCoreSpecification,
 ): McpDescDocument {
-  const specification = getMcpDescriptionSelector(document, requestedSelector);
+  const selection = resolveMcpDescriptionSelection(document, requestedSelector);
 
   const declaredVersions = document.protocolVersions;
   if (!Array.isArray(declaredVersions) || declaredVersions.length === 0) {
@@ -538,7 +538,7 @@ export function projectMcpDescriptionView(
   }
 
   const projection = projectEffectiveProtocolView(document, {
-    selector: specification,
+    ...(selection.selectorForLibrary ? { selector: selection.selectorForLibrary } : {}),
     protocolVersion: selectedVersion as SupportedProtocolVersion,
   });
   if (!projection.ok) {

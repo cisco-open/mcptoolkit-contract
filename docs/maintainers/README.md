@@ -9,6 +9,8 @@ If you are looking for usage docs, see [../users/](../users/).
 ### `design/`
 
 - [`architecture.md`](design/architecture.md) — high-level architecture and module overview
+- [Documentation Experience Principles](design/documentation-experience-principles.md) — human and agent documentation methodology, progressive disclosure, and arbitration record
+- [CLI Documentation Audit](design/mcpcontract-cli-documentation-audit.md) — evidence and recommendations for the documentation rework
 - [Versions and Selectors](design/versions-and-selectors.md) - CLI selection, output-default, and support-lifecycle policy
 - [`design-decisions.md`](design/design-decisions.md) — consolidated design rationale and arbitrations (pagination, CORS, rules engine, schema versioning, deferred designs)
 - [`workflow-examples.md`](design/workflow-examples.md) — end-to-end workflow examples (CI/CD, scripts)

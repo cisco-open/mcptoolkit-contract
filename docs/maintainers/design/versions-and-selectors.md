@@ -1,8 +1,8 @@
 # Versions and Selectors: CLI Policy & Design
 
-Status: implemented in CLI 2.2.0 and unchanged in 2.2.1. This document is the
-source of truth for the CLI's version and selector policy. Historical
-CLI releases retain their documented behavior.
+Status: this document describes the policy in this checkout, including
+unreleased 0.9.1 preview support. Historical CLI releases retain their
+documented behavior.
 
 For the user-facing summary, see [Versions and Selectors](../../versions-and-selectors.md).
 
@@ -24,7 +24,7 @@ access private configuration files at runtime.
 ## Three Distinct Identities
 
 - `mcpdesc` is required on every input MCP Description and identifies its format,
-  such as `0.7.0`, `0.8.0`, or `0.9.0`. Missing, invalid, or unsupported values
+  such as `0.7.0`, `0.8.0`, `0.9.0`, or `0.9.1`. Missing, invalid, or unsupported values
   fail; neither `$schema` nor a selector substitutes for this property.
 - `$schema` is optional and identifies a recognized schema for that format.
   Under CLI policy, it also selects associated rules unless explicitly overridden.
@@ -70,21 +70,24 @@ explicit selector rather than guessing.
 Specifically, `0.8.0` and `0.8.0-rev.20261021` share the canonical `0.8.0.json`
 URI and schema bytes. That URI selects maintained `0.8.0-rev.20261021` behavior.
 An explicit `--selector 0.8.0` requests the original behavior while the CLI
-supports it. Stable 0.9.0 is the currently supported 0.9.0 identity; earlier
-drafts and RCs have been retired.
+supports it. Stable 0.9.0 is the supported 0.9.0 identity; earlier 0.9.0
+drafts and RCs are not supported. Format 0.9.1 uses the installed library's
+configured default selector when no schema or explicit selector is supplied.
 
 ### Difference From Upstream Default Resolution
 
-In the upstream RC.1 package intake, `schemaPins: false` is a maintainer-owned
-configuration for both the `0.8.0` and `0.9.0` formats. It is not a CLI flag or
+In the current package intake, `schemaPins: false` is a maintainer-owned
+configuration for the `0.8.0`, `0.9.0`, and `0.9.1` formats. It is not a CLI flag or
 an option activated by omitting a selector. Upstream resolution consequently
 uses the format default even when a recognized historical schema is authored.
 
 The CLI deliberately gives authored schema identity precedence over that
 default. Resolve the identity with public metadata and pass the resulting
 selector explicitly to core/validator. Do not change upstream configuration.
-When neither a schema nor selector is supplied, use the library's maintained
-format default, provided the CLI and operation support it.
+When neither a schema nor selector is supplied, omit the selector option when
+calling core/validator so the installed libraries choose their configured
+default. The CLI may inspect public metadata for capability checks and reports,
+but must not turn a default into an explicit pin.
 
 Validator's `schemaPolicyIfPresent` and `fallbackIfSelectorIsUnknown` options
 are intentionally not surfaced by this CLI. The CLI owns its documented
@@ -113,8 +116,10 @@ reported to users as if they supplied `--selector` themselves.
 | `rules` | Browse the CLI compatibility catalog, not the specification validation-rule catalog. |
 | `completion`, `agents` | Describe the CLI; no input document resolution. |
 
-`dump` uses `--to-version` to choose output format `0.8.0` (default) or
-`0.9.0`. `migrate` targets the maintained migration version, currently `0.9.0`.
+`dump` uses `--to-version` to choose output format `0.9.0` (default) or
+`0.8.0`. It does not emit preview `0.9.1`: observed surface capture does not
+establish the completeness asserted by a present non-empty root list.
+`migrate` targets the maintained migration version, currently `0.9.0`.
 It does not accept `--to-version`. `--selector` pins destination rules;
 it does not change the format choice. Do not confuse JSON/YAML serialization
 options with an mcpdesc format version.
@@ -148,6 +153,9 @@ between draft/RC snapshots solely because they share `mcpdesc: "0.9.0"`.
 A `0.9.0` source is validated under independently resolved source and
 destination rules and reported unchanged. Selecting rules does not itself
 authorize a downgrade, preview-snapshot conversion, or rewrite.
+In particular, `0.9.1` is not downgraded or migrated by this CLI. Filtered
+`0.9.1` split output is a subset and must be reviewed in its intended context
+before it is interpreted as a complete server description.
 
 ## Output Identity and Reporting
 
@@ -171,8 +179,9 @@ be rewritten for this.
 ## Support Lifecycle and Maintenance
 
 The CLI intentionally exposes a narrower support set than core and validator.
-This release supports stable 0.9.0 and retires draft and RC selectors;
-underlying library availability does not imply CLI availability. Users needing
+This checkout supports stable 0.9.0 and preview format 0.9.1. The installed
+libraries own the default selector for schema-less 0.9.1 input; underlying
+library availability does not imply CLI operation support. Users needing
 retired rules must pin a former CLI release that supports them.
 
 Keep a small explicit CLI support/capability policy, not separate copied
@@ -195,11 +204,11 @@ defaults. Ordering does not alter migration patches. Write normalized strings di
 and files retain exactly one final LF. Do not silently drop non-JSON runtime
 values to make serialization succeed.
 
-The current CLI supports original stable `0.8.0`, its maintained revision, and
-stable `0.9.0`. Retired drafts and RCs are not
-exposed even when historical packages support them. Native projection requires
-`0.9.0`. The maintained defaults come from public package metadata, so approved
-default advances do not require new RC constants.
+This checkout supports original stable `0.8.0`, its maintained revision, stable
+`0.9.0`, and preview format `0.9.1`. Older snapshots are not exposed even when
+historical packages support them. Native projection supports `0.9.0` and
+`0.9.1`. For schema-less `0.9.1`, omit selector arguments to core and validator;
+this lets the libraries advance their default without a CLI code change.
 
 Document retirements, affected operations, and matching historical CLI releases
 in the changelog and compatibility guidance. Reject unsupported selections with

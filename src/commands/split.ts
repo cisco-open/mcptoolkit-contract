@@ -80,7 +80,7 @@ async function writeResult(
 /**
  * Validate a split dump
  */
-async function validateDump(filePath: string, quiet: boolean, selector: McpDescriptionSelector): Promise<boolean> {
+async function validateDump(filePath: string, quiet: boolean, selector?: McpDescriptionSelector): Promise<boolean> {
   const validator = new Validator();
   
   try {
@@ -267,7 +267,7 @@ export function splitCommand(): Command {
           
           let allValid = true;
           for (const filePath of outputFiles) {
-            const valid = await validateDump(filePath, options.quiet || false, splitter.selectedSelector);
+            const valid = await validateDump(filePath, options.quiet || false, splitter.selectedLibrarySelector);
             if (!valid) {
               allValid = false;
             }

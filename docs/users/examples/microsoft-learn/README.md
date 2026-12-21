@@ -10,7 +10,7 @@ earlier server states for comparison.
 
 | File | Role |
 |------|------|
-| `ms-learn-dump.yaml` | Current capability dump (mcpdesc) — 3 tools |
+| `ms-learn-dump.yaml` | MCP Description of the observed server surface — 3 tools |
 | `ms-learn-dump-v1.0.0-2025-11-20.yaml` | Earlier snapshot — use as the `--from` baseline |
 | `ms-learn-dump-v1.0.0-2026-06-30.yaml` | Later snapshot — use as the `--to` target |
 | `ms-learn-documentation.md` | Rendered docs (`document` command output) |

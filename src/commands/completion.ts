@@ -89,7 +89,7 @@ _mcpcontract_completion() {
     fi
 
     # Commands
-    local commands="dump split convert project normalize migrate validate document diff breaking changelog compare completion rules agents"
+    local commands="dump discover split convert project normalize migrate validate document diff breaking changelog compare completion rules agents"
     
     # If no command yet, complete commands
     if [[ \${cword} -eq 1 ]]; then
@@ -281,7 +281,7 @@ _mcpcontract_completion() {
         agents)
             # Special handling for agents command
             if [[ "\${prev}" == "--command" ]]; then
-                local subcommands="dump split convert project normalize migrate validate diff breaking changelog compare document rules completion"
+                local subcommands="dump discover split convert project normalize migrate validate diff breaking changelog compare document rules completion agents"
                 COMPREPLY=( $(compgen -W "\${subcommands}" -- "\${cur}") )
             elif [[ "\${cur}" == -* ]]; then
                 local opts="--command --workflows --all"
@@ -302,7 +302,7 @@ _mcpcontract_completion() {
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     dump)
-                        local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
+                        local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --report-capture --protocol-wire-report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     split)
@@ -318,7 +318,7 @@ _mcpcontract_completion() {
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     normalize)
-                        local opts="--format --key-order --output --quiet --help"
+                        local opts="--selector --format --key-order --output --quiet --help"
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     migrate)
@@ -420,7 +420,7 @@ _mcpcontract_completion() {
                                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                                 ;;
                             dump)
-                                local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
+                                local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --report-capture --protocol-wire-report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
                                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                                 ;;
                             diff)
@@ -461,7 +461,8 @@ complete -F _mcpcontract_completion mcpcontract
 _mcp_contract() {
     local -a commands
     commands=(
-        'dump:Extract capabilities from a live MCP server'
+        'dump:Export the observed MCP server surface as an MCP Description'
+        'discover:Inspect public connection and authorization metadata'
         'split:Split large MCP description into focused subsets'
         'convert:Show historical CLI conversion guidance'
         'project:Create an effective view or native MCP value'
@@ -537,6 +538,8 @@ _mcp_contract() {
                         '--oauth-client-secret-file[File containing the OAuth client secret]:file:_files' \\
                         '(-i --info)'{-i,--info}'[Enrichment info file]:file:_files' \\
                         '--report[Dump diagnostics report]:file:_files' \\
+                        '--report-capture[Include sensitive captured declarations]' \\
+                        '--protocol-wire-report[Sensitive JSON-RPC message report]:file:_files' \\
                         '(-h --help)'{-h,--help}'[Show help]' \\
                         '*:file:_files'
                     ;;
@@ -585,6 +588,7 @@ _mcp_contract() {
                 normalize)
                     _arguments \\
                         '1:Input MCP Description:_files' \\
+                        '--selector[MCP Description selector]:selector:(${selectors})' \\
                         '--format[Output serialization]:format:(json yaml)' \\
                         '--key-order[Key order]:order:(document preserve sorted)' \\
                         '(-o --output)'{-o,--output}'[Output file]:file:_files' \\
@@ -760,7 +764,7 @@ _mcp_contract() {
                     ;;
                 agents)
                     _arguments \
-                        '--command[Get help for specific command]:command:(dump split convert project normalize migrate validate diff breaking changelog compare document rules completion)' \
+                        '--command[Get help for specific command]:command:(dump discover split convert project normalize migrate validate diff breaking changelog compare document rules completion agents)' \
                         '--workflows[Show all end-to-end workflows]' \
                         '--all[Output all commands in single document]'
                     ;;
@@ -778,7 +782,8 @@ _mcp_contract
     return `# mcpcontract completion for fish
 
 # Commands
-complete -c mcpcontract -f -n "__fish_use_subcommand" -a "dump" -d "Extract capabilities from a live MCP server"
+complete -c mcpcontract -f -n "__fish_use_subcommand" -a "dump" -d "Export the observed MCP server surface as an MCP Description"
+complete -c mcpcontract -f -n "__fish_use_subcommand" -a "discover" -d "Inspect public connection and authorization metadata"
 complete -c mcpcontract -n "__fish_use_subcommand" -a "split" -d "Split large MCP description into focused subsets"
 complete -c mcpcontract -n "__fish_use_subcommand" -a "convert" -d "Show historical CLI conversion guidance"
 complete -c mcpcontract -f -n "__fish_use_subcommand" -a "project" -d "Project an effective view or native MCP value"
@@ -835,6 +840,8 @@ complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-client-se
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-client-secret-file -d "File containing the OAuth client secret" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -s i -l info -d "Enrichment info file" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l report -d "Dump diagnostics report" -F
+complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l report-capture -d "Include sensitive captured declarations"
+complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l protocol-wire-report -d "Sensitive JSON-RPC message report" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -s h -l help -d "Show help"
 
 # split command options
@@ -871,6 +878,7 @@ complete -c mcpcontract -n "__fish_seen_subcommand_from project" -l format -d "O
 complete -c mcpcontract -n "__fish_seen_subcommand_from project" -l output -d "Output file" -F
 
 # normalize command options
+complete -c mcpcontract -n "__fish_seen_subcommand_from normalize" -l selector -d "MCP Description selector" -a "${selectors}"
 complete -c mcpcontract -n "__fish_seen_subcommand_from normalize" -l format -d "Output serialization" -a "json yaml"
 complete -c mcpcontract -n "__fish_seen_subcommand_from normalize" -l key-order -d "Key order" -a "document preserve sorted"
 complete -c mcpcontract -n "__fish_seen_subcommand_from normalize" -l output -d "Output file" -F

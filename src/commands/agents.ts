@@ -10,6 +10,7 @@
  */
 
 import { Command } from 'commander';
+import { DUMP_AUTHENTICATION_GUIDE } from '../lib/dump-reference.js';
 
 // ============================================================================
 // OVERVIEW - Main agent guide with all workflows
@@ -84,8 +85,9 @@ mcpcontract agents --command breaking
 
 ## Available Commands
 
-**dump** - Extract capabilities from a live MCP server
-→ Use when: You have a running MCP server and need to document its capabilities
+**dump** - Export the observed surface of a live MCP server as an MCP Description
+→ Use when: You need an MCP Description of the primitives and server metadata observed through a connection
+→ Diagnostics: --report, --report-capture, --protocol-wire-report; see agents --command dump
 
 **discover** - Inspect public MCP endpoint and authorization information
 → Use when: You need a readable report or evidence before secrets or an account are available
@@ -205,9 +207,9 @@ mcpcontract document dump.json --output docs/API.md
 
 ### Check Single Change for Breaking Issues
 \`\`\`bash
-# Compare two dump files directly
-mcpcontract diff --from old-dump.json --to new-dump.json | \\
-  mcpcontract breaking --diff - --suggest-version
+# Write the structural diff, then analyze it
+mcpcontract diff --from old-dump.json --to new-dump.json --output diff.json
+mcpcontract breaking --diff diff.json --suggest-version --output diff-breaking.json
 \`\`\`
 
 ## Decision Tree
@@ -230,21 +232,23 @@ mcpcontract diff --from old-dump.json --to new-dump.json | \\
 
 ## File Types Reference
 
-- **dump.json** - Server capabilities extracted from live server
+- **dump.json** - MCP Description of the observed server surface
 - **diff.json** - Structural differences between versions
 - **diff-breaking.json** - Annotated diff with breaking-change severity ratings
 
 ## Output Formats
 
 Commands vary in supported formats:
-- \`dump\`, \`validate\`, \`document\`: \`--format json|yaml|markdown\`
-- \`changelog\`: \`--format release|compact\` (Markdown templates)
+- \`dump\`: \`--format json|yaml|markdown\`
+- \`validate\`: \`--format text|json\`; YAML input is supported, but validation reports fall back to text
+- \`document\`: \`--template mcpdesc-documentation|reference-documentation|card-view\` or a custom Handlebars path
+- \`changelog\`, \`compare\`: \`--format release|compact\` (Markdown templates)
 - \`diff\`, \`breaking\`: fixed JSON output (no \`--format\` flag)
 
 ## Next Steps
 
-For command-specific help: \`mcpcontract agents <command>\`
-For human-readable help: \`mcpcontract help <command>\`
+For command-specific help: \`mcpcontract agents --command <name>\`
+For installed syntax: \`mcpcontract <command> --help\`
 For all workflows: \`mcpcontract agents --workflows\`
 `;
 
@@ -252,10 +256,10 @@ For all workflows: \`mcpcontract agents --workflows\`
 // COMMAND-SPECIFIC GUIDES
 // ============================================================================
 
-const DUMP_GUIDE = `# dump - Extract MCP Server Capabilities
+const DUMP_GUIDE = `# dump - Export the Observed MCP Server Surface
 
 ## Purpose
-Connects to a live MCP server and extracts all capabilities (tools, resources, prompts, resourceTemplates) along with server metadata.
+Exports the observed surface of a live MCP server as an MCP Description. The document records observed primitives (tools, resources, resource templates, and prompts), server metadata, and represented protocol capabilities. The observation depends on connection, authentication, and runtime context; it may be partial rather than the server's complete durable surface.
 
 ## When to Use
 - You have a running MCP server
@@ -302,7 +306,7 @@ mcpcontract dump \\
   --output dump.json
 \`\`\`
 
-### HTTP Transport with OAuth Discovery
+### HTTP Transport with Automatic OAuth Discovery
 \`\`\`bash
 mcpcontract dump \\
   --transport streamable-http \\
@@ -310,6 +314,8 @@ mcpcontract dump \\
   --auth auto \\
   --output dump.json
 \`\`\`
+
+Use \`--auth oauth\` instead of \`auto\` when authentication is required. OAuth applies to HTTP/SSE transports, not stdio.
 
 ### Output to YAML (Human-Readable)
 \`\`\`bash
@@ -323,20 +329,17 @@ mcpcontract dump --config mcp.json --output dump.json
 mcpcontract validate dump.json --schema mcpdesc
 \`\`\`
 
-### Quiet Mode (No Progress Messages)
+### Diagnose a Dump Failure
 \`\`\`bash
-mcpcontract dump --config mcp.json --quiet --output dump.json
+mcpcontract dump --transport streamable-http --url https://api.example.com/mcp \\
+  --output dump.json --report report.json --report-capture \\
+  --protocol-wire-report protocol.json
 \`\`\`
 
-### Select a Protocol Era
-\`\`\`bash
-# Probe modern discovery and fall back to legacy initialize (default)
-mcpcontract dump --config mcp.json --protocol auto --output dump.json
-
-# Require a specific era
-mcpcontract dump --config mcp.json --protocol legacy --output legacy.json
-mcpcontract dump --config mcp.json --protocol 2026-07-28 --output modern.json
-\`\`\`
+- --report writes JSON, YAML or Markdown on success or failure. Check \`summary.captureComplete\`: false means collection did not finish, so zero counts do not imply an empty server.
+- --report-capture requires --report. Sensitive capture findings include \`capture.prompts\`, \`capture.tools\`, and finding paths such as \`/prompts/0/arguments\`.
+- --protocol-wire-report is sensitive and excludes HTTP headers, HTTP/SSE framing, OAuth exchanges, and parser-rejected messages. It requires a distinct path.
+- Invocation values and server-provided findings may contain secrets; review all artifacts before sharing.
 
 
 ## Parameters
@@ -363,6 +366,8 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 - \`--compact\` - Emit single-line JSON
 - \`--info <file>\` - Add contact, license, security, and other metadata from JSON/YAML
 - \`--report <file>\` - Write a dump diagnostics report; .json, .yaml/.yml, and .md/.markdown are supported; written even when the dump fails
+- \`--report-capture\` - Include sensitive SDK-parsed declarations before conversion; requires --report
+- \`--protocol-wire-report <file>\` - Write sensitive SDK transport JSON-RPC messages as JSON; excludes HTTP headers, raw framing, and malformed messages
 - \`--quiet\` - Suppress progress messages on stderr
 - \`--verbose\` - Show detailed connection diagnostics
 - \`--protocol <mode>\` - legacy, auto, or 2026-07-28 (default: auto)
@@ -372,18 +377,11 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 - \`--ping\` - Probe ping support and latency only for legacy MCP protocol eras; never sent to modern protocols
 
 ### OAuth
-- \`--auth none\` - Do not attempt authentication (default)
-- \`--auth auto\` - Probe OAuth metadata and fall back to unauthenticated access when unavailable
+- \`--auth none\` - Do not attempt OAuth (default)
+- \`--auth auto\` - Discover OAuth; continue without it if discovery metadata is unavailable
 - \`--auth oauth\` - Require OAuth discovery and authentication
-- \`--oauth-scope <scope>\` - Request exactly these scopes (repeatable); overrides challenge and resource metadata selection
-- \`--oauth-resource <uri>\` - Override the discovered resource parameter
-- \`--oauth-callback-port <port>\` - Local callback listener port (default: 6274)
-- \`--oauth-callback-url <url>\` - Exact redirect URI; non-loopback URLs must use HTTPS
-- \`--oauth-client-id <id>\` - Use a pre-registered client; required when the server has no dynamic client registration (accepts \`\${VAR}\`)
-- \`--oauth-client-secret <secret>\` - Confidential client secret; pass \`'\${VAR}'\` to keep it out of shell history and the process list
-- \`--oauth-client-secret-file <path>\` - Read the confidential client secret from a file
 
-OAuth requires browser interaction. The default redirect is \`http://127.0.0.1:6274/oauth/callback\`. If the implicit port is busy, dump retries a random loopback port up to three times. Providers requiring an exact redirect URI may need \`--oauth-callback-url\`; pair it with \`--oauth-callback-port\` when a tunnel forwards to a different local port.
+For callback URLs and ports, pre-registered clients, scopes, secret handling, and OAuth troubleshooting, see the [detailed online authentication guide](${DUMP_AUTHENTICATION_GUIDE.onlineUrl}). Use \`mcpcontract dump --help\` for the installed option syntax.
 
 ### Diagnostic Behavior
 - CORS detection runs for network transports by default. It checks preflight handling, CORS headers, and session-header exposure, then reports whether the server appears usable from a browser-based MCP client.
@@ -402,32 +400,20 @@ A dump file containing:
 - **resourceTemplates** - Dynamic resource templates
 - **prompts** - Available prompts with argument schemas
 
-Example dump.json structure:
-\`\`\`json
-{
-  "$schema": "https://mcpdesc.org/schema/mcp-description/0.8.0.json",
-  "mcpdesc": "0.8.0",
-  "info": {
-    "name": "my-server",
-    "version": "1.0.0"
-  },
-  "protocolVersions": ["2026-07-28"],
-  "capabilities": [{ "tools": {}, "resources": {}, "prompts": {} }],
-  "tools": [
-    {
-      "name": "search",
-      "description": "Search for items",
-      "inputSchema": { ... }
-    }
-  ]
-}
-\`\`\`
-
 ## Next Steps After Dump
 
 1. **Validate the dump**: \`mcpcontract validate dump.json --schema mcpdesc\`
 2. **Generate docs**: \`mcpcontract document dump.json --output API.md\`
 3. **Compare versions**: \`mcpcontract diff --from old-dump.json --to dump.json\`
+
+## Detailed Reference Escalation
+
+Do not expand the default response with every callback, credential, protocol, and capture variant. When the case is rare or the common troubleshooting steps are insufficient, direct the user to:
+
+- The detailed dump reference: \`docs/users/reference/commands/dump.md\`
+- OAuth and authentication guide: ${DUMP_AUTHENTICATION_GUIDE.onlineUrl}
+- Exact installed syntax: \`mcpcontract dump --help\`
+- For another subcase, identify whether it concerns discovery, scopes, client registration, secrets, or the callback before consulting the detailed guide.
 
 ## Troubleshooting
 
@@ -436,20 +422,19 @@ Example dump.json structure:
 - Test server manually first: \`node server.js\`
 - Check server logs for startup errors
 
-### OAuth callback port is busy
-- By default, dump listens on \`http://127.0.0.1:6274/oauth/callback\`
-- If 6274 is busy and you did not set callback options, dump retries with a random loopback port up to 3 times
-- If your provider requires a fixed redirect URI, set \`--oauth-callback-url\` to the exact URI you registered
+### OAuth callback or client registration issue
+- Identify whether the failure concerns discovery, scopes, client registration, credentials, or the callback.
+- Follow the [detailed authentication guide](${DUMP_AUTHENTICATION_GUIDE.onlineUrl}) for that subcase.
 
 ### Protocol version mismatch
 - Use \`--protocol auto\` to probe modern discovery and fall back to legacy initialize
 - Use \`--protocol legacy\` for servers that must not receive a discovery probe
 - Use \`--protocol 2026-07-28\` to require modern discovery without fallback
 
-### Missing capabilities
-- Server may not implement all MCP features
-- Check server documentation for supported capabilities
-- Empty arrays are normal if server doesn't offer that capability type
+### Missing primitives
+- The connected identity or runtime context may not expose every primitive.
+- Check the server documentation and connection/authentication context.
+- Empty primitive arrays are valid when none were observed in this context.
 `;
 
 const DISCOVER_GUIDE = `# discover - Public MCP Connection Discovery
@@ -482,7 +467,7 @@ mcpcontract discover --transport sse --url https://mcp.example.com/sse
 
 ## Next Steps
 1. Use the report's authorization servers and scopes to configure OAuth.
-2. Run \`mcpcontract dump\` for authenticated capability extraction.
+2. Run \`mcpcontract dump\` to export the authenticated observed server surface.
 `;
 
 const SPLIT_GUIDE = `# split - Split Large MCP Descriptions into Subsets
@@ -763,10 +748,10 @@ mcpcontract diff --from v1.json --to v2.json \\
 mcpcontract diff --from old-dump.json --to new-dump.json --output diff.json
 \`\`\`
 
-### Pipe to Breaking Analysis
+### Write and Analyze the Diff
 \`\`\`bash
-mcpcontract diff --from old.json --to new.json | \\
-  mcpcontract breaking --diff - --suggest-version
+mcpcontract diff --from old.json --to new.json --output diff.json
+mcpcontract breaking --diff diff.json --suggest-version --output diff-breaking.json
 \`\`\`
 
 ## Key Parameters
@@ -855,10 +840,10 @@ mcpcontract breaking \\
 mcpcontract breaking --diff diff.json --suggest-version
 \`\`\`
 
-### From Piped Diff
+### From a Written Diff
 \`\`\`bash
-mcpcontract diff --from old.json --to new.json | \\
-  mcpcontract breaking --diff - --suggest-version
+mcpcontract diff --from old.json --to new.json --output diff.json
+mcpcontract breaking --diff diff.json --suggest-version --output diff-breaking.json
 \`\`\`
 
 ### Custom Rules
@@ -1202,7 +1187,7 @@ mcpcontract document spec.yaml --template card-view --output spec.html
 
 ### From MCP Description File
 \`\`\`bash
-mcpcontract document dump.yaml --output CAPABILITIES.md
+mcpcontract document dump.yaml --output SERVER-REFERENCE.md
 \`\`\`
 
 ### Reference (Concise) Mode
@@ -1521,7 +1506,7 @@ const PROJECT_GUIDE = `# project - Project MCP Descriptions
 Export an Effective Protocol View or a native MCP value for one protocol revision.
 
 ## When to Use
-Export protocol-specific declarations from a supported 0.8.0 or 0.9.0 document.
+Export protocol-specific declarations from a supported 0.8.0, 0.9.0, or 0.9.1 document.
 
 ## Basic Usage
 \`\`\`bash
@@ -1532,8 +1517,8 @@ mcpcontract project server.yaml --view native --kind tool --identifier search --
 ## Common Patterns
 - Effective views retain MCP Description metadata and select declarations for one protocol revision.
 - Native projection returns MCP declarations without MCP Description-only fields.
-- Effective: 0.8.0/0.9.0; native: 0.9.0 only.
-- Rules: selector > schema > default. Schema-less 0.9.0 uses stable rules; earlier drafts and RCs are retired.
+- Effective: 0.8.0/0.9.0/0.9.1; native: 0.9.0 and 0.9.1.
+- Rules: selector > schema > library default. Schema-less 0.9.0 uses stable rules; schema-less 0.9.1 follows the installed library default.
 `;
 
 const NORMALIZE_GUIDE = `# normalize - Normalize MCP Description Serialization
@@ -1548,10 +1533,12 @@ Use it to produce consistent, review-friendly JSON or YAML without editing docum
 \`\`\`bash
 mcpcontract normalize server.yaml --output normalized.yaml
 mcpcontract normalize server.json --key-order preserve --output server-preserved.json
+mcpcontract normalize server.json --selector 0.9.0
 \`\`\`
 
 ## Common Patterns
 - Supported key orders: \`document\` (default), \`preserve\`, and \`sorted\`.
+- \`--selector\` pins rules when needed; schema-less 0.9.1 uses the installed library default.
 - \`--format\` selects JSON or YAML; otherwise the output path or input format is used.
 - Normalization changes member ordering and formatting, not document values.
 - Normalization does not validate specification compliance; use \`validate\` separately.

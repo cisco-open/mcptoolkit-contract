@@ -351,6 +351,9 @@ export interface CLIOptions {
   toVersion?: string;
   info?: string;           // Path to enrichment info file (for dump command)
   report?: string;         // Write a machine-readable dump diagnostics report
+  reportCapture?: boolean;
+  protocolWireReport?: string;
+  protocolObserver?: (direction: 'sent' | 'received', message: unknown) => void;
 }
 
 // ============================================================================
