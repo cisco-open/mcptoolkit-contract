@@ -64,14 +64,14 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
-    "@jest/globals": "^30.4.1",
-    "@swc/core": "^1.15.43",
+    "@jest/globals": "^30.5.2",
+    "@swc/core": "^1.16.30",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.6.12",
     "@types/omelette": "^0.4.5",
     "@types/semver": "^7.7.1",
-    "jest": "^30.4.2",
+    "jest": "^30.5.2",
     "typescript": "^6.0.3"
   },
   "files": [
