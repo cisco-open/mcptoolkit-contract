@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
+import { defaultSpecifications } from '@mcpdesc/validator';
 import { resolveMcpDescriptionSelection, resolveOutputSelection } from '../../src/lib/mcpdesc-target.js';
 
 const schema = (selector: string) => `https://mcpdesc.org/schema/mcp-description/${selector}.json`;
+const previewSelector = defaultSpecifications['0.9.1']!.selector;
 
 describe('MCP Description selector policy', () => {
   it('uses maintained defaults only when neither schema nor selector is supplied', () => {
@@ -9,6 +11,9 @@ describe('MCP Description selector policy', () => {
       selector: '0.9.0', source: 'default', defaulted: true,
     });
     expect(resolveMcpDescriptionSelection({ mcpdesc: '0.8.0' }).selector).toBe('0.8.0-rev.20261021');
+    expect(resolveMcpDescriptionSelection({ mcpdesc: '0.9.1' })).toMatchObject({
+      selector: previewSelector, selectorForLibrary: undefined, source: 'default', defaulted: true,
+    });
     expect(resolveOutputSelection().selector).toBe('0.9.0');
   });
 
@@ -16,6 +21,19 @@ describe('MCP Description selector policy', () => {
     const selector = '0.9.0';
     expect(resolveMcpDescriptionSelection({ mcpdesc: '0.9.0', $schema: schema(selector) }))
       .toMatchObject({ selector, source: 'schema-derived', defaulted: false });
+  });
+
+  it('handles preview schema identity and explicit selection without changing output defaults', () => {
+    const document = { mcpdesc: '0.9.1', $schema: schema(previewSelector) };
+    expect(resolveMcpDescriptionSelection(document)).toMatchObject({
+      selector: previewSelector, selectorForLibrary: previewSelector, source: 'schema-derived',
+    });
+    expect(resolveMcpDescriptionSelection(document, previewSelector)).toMatchObject({
+      selector: previewSelector, selectorForLibrary: previewSelector, source: 'explicit',
+    });
+    expect(() => resolveMcpDescriptionSelection(document, '0.9.0')).toThrow();
+    expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.1', $schema: schema('0.9.1-draft.1') })).toThrow();
+    expect(() => resolveOutputSelection('0.9.1')).toThrow('Unsupported MCP Description output version');
   });
 
   it('uses the maintained selector for the shared stable URI', () => {

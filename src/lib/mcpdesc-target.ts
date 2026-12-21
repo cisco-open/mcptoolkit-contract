@@ -8,7 +8,8 @@ import {
 
 export const DEFAULT_OUTPUT_VERSION = '0.9.0';
 export const DEFAULT_MIGRATION_VERSION = '0.9.0';
-export const CLI_MCPDESC_FORMATS = ['0.8.0', '0.9.0'] as const;
+export const CLI_MCPDESC_FORMATS = ['0.8.0', '0.9.0', '0.9.1'] as const;
+export const CLI_OUTPUT_FORMATS = ['0.8.0', '0.9.0'] as const;
 export const LEGACY_CONVERSION_CLI_VERSION = '2.0.5';
 export const HISTORICAL_PROCESSING_CLI_VERSION = '1.2.4';
 export const LEGACY_CONVERSION_GUIDANCE =
@@ -19,13 +20,14 @@ export const UNSUPPORTED_07_GUIDANCE =
   `MCP Description 0.7.0 is no longer supported by this CLI. ${LEGACY_CONVERSION_GUIDANCE}`;
 export const CLI_MCPDESC_SELECTORS: readonly McpDescriptionSelector[] = [
   '0.8.0',
-  defaultSpecifications['0.8.0']!.selector, defaultSpecifications['0.9.0']!.selector,
+  ...CLI_MCPDESC_FORMATS.map((format) => defaultSpecifications[format]!.selector),
 ];
 
 export type SelectionSource = 'explicit' | 'schema-derived' | 'default';
 
 export interface McpDescriptionSelection {
   selector: McpDescriptionSelector;
+  selectorForLibrary?: McpDescriptionSelector;
   source: SelectionSource;
   defaulted: boolean;
   schemaUri: string;
@@ -89,9 +91,18 @@ export function resolveMcpDescriptionSelection(document: unknown, requested?: st
   if (!CLI_MCPDESC_SELECTORS.includes(selector)) {
     return selectionError('unsupported-selector', `Selector ${selector} is not supported by this CLI; use a former CLI release that supports it`, []);
   }
-  return { selector, source, defaulted: source === 'default', schemaUri: specificationProvenance[selector].schemaUri };
+  return {
+    selector,
+    selectorForLibrary: source === 'default' ? undefined : selector,
+    source,
+    defaulted: source === 'default',
+    schemaUri: specificationProvenance[selector].schemaUri,
+  };
 }
 
 export function resolveOutputSelection(version: string = DEFAULT_OUTPUT_VERSION, requested?: string): McpDescriptionSelection {
+  if (!CLI_OUTPUT_FORMATS.some((format) => format === version)) {
+    return selectionError('unsupported-output-format', `Unsupported MCP Description output version: ${version}`, ['mcpdesc']);
+  }
   return resolveMcpDescriptionSelection({ mcpdesc: version }, requested);
 }

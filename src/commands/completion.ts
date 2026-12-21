@@ -318,7 +318,7 @@ _mcpcontract_completion() {
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     normalize)
-                        local opts="--format --key-order --output --quiet --help"
+                        local opts="--selector --format --key-order --output --quiet --help"
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     migrate)
@@ -588,6 +588,7 @@ _mcp_contract() {
                 normalize)
                     _arguments \\
                         '1:Input MCP Description:_files' \\
+                        '--selector[MCP Description selector]:selector:(${selectors})' \\
                         '--format[Output serialization]:format:(json yaml)' \\
                         '--key-order[Key order]:order:(document preserve sorted)' \\
                         '(-o --output)'{-o,--output}'[Output file]:file:_files' \\
@@ -877,6 +878,7 @@ complete -c mcpcontract -n "__fish_seen_subcommand_from project" -l format -d "O
 complete -c mcpcontract -n "__fish_seen_subcommand_from project" -l output -d "Output file" -F
 
 # normalize command options
+complete -c mcpcontract -n "__fish_seen_subcommand_from normalize" -l selector -d "MCP Description selector" -a "${selectors}"
 complete -c mcpcontract -n "__fish_seen_subcommand_from normalize" -l format -d "Output serialization" -a "json yaml"
 complete -c mcpcontract -n "__fish_seen_subcommand_from normalize" -l key-order -d "Key order" -a "document preserve sorted"
 complete -c mcpcontract -n "__fish_seen_subcommand_from normalize" -l output -d "Output file" -F

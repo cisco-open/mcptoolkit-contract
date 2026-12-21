@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { parseMcpDescriptionSource } from '@mcpdesc/core';
+import { defaultSpecifications } from '@mcpdesc/validator';
 
 jest.setTimeout(20000);
 
@@ -63,6 +64,22 @@ describe('normalize command', () => {
     if (order === 'sorted') {
       expect(output.indexOf('a: 0o12')).toBeLessThan(output.indexOf('z: "on"'));
     }
+  });
+
+  it('normalizes schema-less 0.9.1 using library defaults and accepts an explicit pin', async () => {
+    const document = {
+      mcpdesc: '0.9.1',
+      info: { name: 'preview-normalize', version: '1.0.0' },
+      protocolVersions: ['2026-07-28'],
+      tools: [{ name: 'lookup', inputSchema: { type: 'object' } }],
+    };
+    await writeFile(input, JSON.stringify(document));
+
+    const output = execFileSync(process.execPath, ['build/index.js', 'normalize', input], { encoding: 'utf-8' });
+    expect(JSON.parse(output)).toEqual(document);
+    expect(execFileSync(process.execPath, [
+      'build/index.js', 'normalize', input, '--selector', defaultSpecifications['0.9.1']!.selector,
+    ], { encoding: 'utf-8' })).toBe(output);
   });
 
   it('rejects retired selector identities instead of silently normalizing with newer rules', async () => {

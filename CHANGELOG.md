@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added preview processing for MCP Description `0.9.1` using the library default from `@mcpdesc/core` `0.14.0-rc.3` and `@mcpdesc/validator` `0.15.0-rc.3` (selector `0.9.1-rc.2`). Schema-less inputs defer selector choice to the libraries; stable `0.9.0` remains the default dump format and migration target, and preview dump output is not supported.
 - `dump --report-capture` includes SDK-parsed pre-conversion declarations in a diagnostics report, and `--protocol-wire-report` records sensitive transport-level JSON-RPC messages for troubleshooting.
 - Added a detailed online `dump` authentication and OAuth guide covering discovery, registered clients, scopes, secrets, callback URLs, and troubleshooting.
 

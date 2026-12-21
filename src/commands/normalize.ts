@@ -6,6 +6,7 @@ import { isMcpDescDocument } from '../lib/mcpdesc-converter.js';
 import { resolveMcpDescriptionSelection } from '../lib/mcpdesc-target.js';
 
 interface NormalizeOptions {
+  selector?: string;
   format?: 'json' | 'yaml';
   keyOrder?: 'document' | 'preserve' | 'sorted';
   output?: string;
@@ -18,6 +19,7 @@ export function normalizeCommand(): Command {
   cmd
     .description('Normalize MCP Description key order and serialization')
     .argument('<input>', 'Input MCP Description file (JSON or YAML)')
+    .option('--selector <selector>', 'Pin MCP Description rules for this document')
     .option('-f, --format <format>', 'Output serialization: json or yaml (default: infer from output path or input)')
     .option('--key-order <order>', 'Key order: document (MCP Description members; embedded JSON Schema key order kept), preserve, or sorted (all keys)', 'document')
     .option('-o, --output <path>', 'Output file path (default: stdout)')
@@ -51,7 +53,7 @@ async function runNormalize(input: string, options: NormalizeOptions): Promise<v
   ) {
     throw new Error('Input must be an MCP Description document');
   }
-  resolveMcpDescriptionSelection(parsed.value);
+  resolveMcpDescriptionSelection(parsed.value, options.selector);
 
   const format = options.format ??
     (options.output?.match(/\.ya?ml$/i) ? 'yaml' : options.output?.match(/\.json$/i) ? 'json' : parsed.format);

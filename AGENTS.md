@@ -165,18 +165,19 @@ Selector policy and the CLI support set are centralized in
 explicit selector wins over recognized same-format schema identity, then the
 maintained format default applies. Shared 0.8.0 identity selects the maintained
 revision; the 0.9.0 identity selects the stable specification. Core and
-validator are pinned at 0.13.0 / 0.14.0.
+validator are pinned at 0.14.0-rc.3 / 0.15.0-rc.3 to support 0.9.1 preview
+processing; schema-less 0.9.1 inputs use the libraries' configured default.
 
 Generation defaults to stable `0.9.0`; `dump --to-version 0.8.0` selects the
 previous stable format. Migration targets `0.9.0` using the maintained stable
 rules. Modern processing supports
-0.8.0 and 0.9.0; native projection requires 0.9.0. Reject 0.7.0 with guidance
+0.8.0, 0.9.0, and 0.9.1; native projection supports 0.9.0 and 0.9.1. Reject 0.7.0 with guidance
 to use CLI 2.0.5's `convert` for migration to 0.8.0. CLI 1.2.4 only processes
 historical 0.7.0; it cannot emit 0.8.0. Current `convert` is guidance-only.
 Recommend `migrate` on stderr for 0.8.0 input outside
 `migrate`, including quiet mode. Processing never silently upgrades input. CLI support is
-narrower than library support; retired drafts and RC.1/RC.2 require a matching
-historical CLI. Modern document readers use core's JSON scalar recognition
+narrower than library support; retired snapshots require a matching historical
+CLI. Modern document readers use core's JSON scalar recognition
 with string fallback. YAML document producers use `presentation: 'normalized'`;
 JSON and command-specific ordering defaults remain unchanged. `normalize`
 supports document, preserve, and sorted ordering. `migrate` supports the same

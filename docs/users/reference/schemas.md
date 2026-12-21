@@ -45,6 +45,9 @@ The format is versioned independently of the CLI:
   `https://mcpdesc.org/schema/mcp-description/0.9.0.json`
 - **Previous stable version, retained for input and explicit output**: `0.8.0` —
   `https://mcpdesc.org/schema/mcp-description/0.8.0.json`
+- **Preview input support in this checkout**: `0.9.1`. It is not the stable
+  default or a supported dump or migration target; schema-less input uses the
+  installed libraries' default rules.
 
 `schemas/latest.json` maps each schema type to its current version, and
 `schemas/cli-schema-compatibility.json` records which CLI versions emit which

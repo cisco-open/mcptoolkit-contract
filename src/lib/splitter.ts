@@ -25,11 +25,11 @@ import type {
 import {
   isMcpDescDocument,
   mcpDescriptionToContractDump,
-  getMcpDescriptionSelector,
   type McpDescDocument,
 } from './mcpdesc-converter.js';
 import { formatMcpDescriptionDiagnostic } from './mcpdesc-diagnostics.js';
 import { parseMcpDescriptionInput } from './mcpdesc-io.js';
+import { resolveMcpDescriptionSelection } from './mcpdesc-target.js';
 
 export interface SplitOptions {
   mcpdescPath: string;
@@ -43,9 +43,14 @@ export class Splitter {
   private dump!: ContractDump;
   private document!: McpDescriptionDocument;
   private selector!: SupportedCoreSpecification;
+  private selectorForLibrary?: SupportedCoreSpecification;
 
   get selectedSelector(): SupportedCoreSpecification {
     return this.selector;
+  }
+
+  get selectedLibrarySelector(): SupportedCoreSpecification | undefined {
+    return this.selectorForLibrary;
   }
   private config!: SplitConfig;
   private stats: SplitStats = {
@@ -74,7 +79,9 @@ export class Splitter {
     }
 
     const document = parsed.value as unknown as McpDescDocument;
-    this.selector = getMcpDescriptionSelector(document, requestedSelector);
+    const selection = resolveMcpDescriptionSelection(document, requestedSelector);
+    this.selector = selection.selector;
+    this.selectorForLibrary = selection.selectorForLibrary;
     this.document = document as unknown as McpDescriptionDocument;
     const dump = mcpDescriptionToContractDump(document);
 
@@ -85,7 +92,7 @@ export class Splitter {
 
   private selectDocument(toolNames: readonly string[]): McpDescriptionDocument {
     const selection = selectMcpDescriptionDeclarations(this.document, {
-      selector: this.selector,
+      ...(this.selectorForLibrary ? { selector: this.selectorForLibrary } : {}),
       selections: { tools: toolNames },
     });
     if (!selection.ok) {

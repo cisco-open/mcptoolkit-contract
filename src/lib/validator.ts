@@ -244,7 +244,9 @@ export class Validator {
           warnings: [], diagnostics: error.diagnostics,
         };
       }
-      const validation = validateMcpDescription(data, { selector: selection.selector });
+      const validation = selection.selectorForLibrary === undefined
+        ? validateMcpDescription(data)
+        : validateMcpDescription(data, { selector: selection.selectorForLibrary });
       const errors: ValidationIssue[] = [];
       const warnings: ValidationIssue[] = [];
 

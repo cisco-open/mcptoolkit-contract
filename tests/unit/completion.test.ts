@@ -18,6 +18,9 @@ describe('Bash Completion', () => {
     expect(script).not.toContain('0.9.0-rc.1');
     expect(script).not.toContain('0.9.0-draft.4');
     expect(script).toContain('normalize');
+    expect(script).toContain(shell === 'fish'
+      ? '__fish_seen_subcommand_from normalize" -l selector'
+      : shell === 'zsh' ? '--selector[MCP Description selector]' : '--selector --format --key-order');
     expect(script).not.toContain('0.9.0-draft.3');
     expect(script).toContain(shell === 'fish' ? '-l to-version' : '--to-version');
     expect(script).toContain(shell === 'fish' ? '-l report-capture' : '--report-capture');

@@ -14,6 +14,9 @@ mcpcontract split federation-dump.json --config split-config.yaml --output-dir s
 - `--quiet` suppresses progress text
 
 Current filtering is tool-oriented. Resource, prompt, and other capability splitting are future capabilities.
+Unselected root lists are omitted from the subset. In preview `0.9.1`, a
+present non-empty root list asserts completeness in its context; review each
+subset before treating it as a complete server description.
 
 ## Related
 

@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { defaultSpecifications } from '@mcpdesc/validator';
 
 const draftDocument = {
   $schema: 'https://mcpdesc.org/schema/mcp-description/0.9.0.json',
@@ -108,6 +109,51 @@ describe('project command', () => {
     ], { encoding: 'utf-8' });
     expect(JSON.parse(native)).toMatchObject({ name: 'lookup', description: 'Modern' });
   });
+
+  it('processes unpinned 0.9.1 preview input across document commands', async () => {
+    const { $schema, ...document } = draftDocument;
+    await writeFile(input, JSON.stringify({ ...document, mcpdesc: '0.9.1',
+      tools: document.tools.map((tool) => ({ ...tool, name: 'platform-identity_lookup' })),
+    }));
+    const report = spawnSync(process.execPath, ['build/index.js', 'validate', input, '--format', 'json'], { encoding: 'utf-8' });
+    expect(report.status).toBe(0);
+    expect(JSON.parse(report.stdout)).toMatchObject({
+      valid: true, selector: defaultSpecifications['0.9.1']!.selector, selectionSource: 'default',
+    });
+    for (const command of [
+      ['project', input, '--protocol-version', '2026-07-28'],
+      ['project', input, '--view', 'native', '--kind', 'tool', '--protocol-version', '2026-07-28', '--identifier', 'platform-identity_lookup'],
+      ['normalize', input],
+      ['document', input, '--protocol-version', '2026-07-28', '--quiet'],
+      ['diff', '--from', input, '--to', input, '--protocol-version', '2026-07-28', '--quiet'],
+      ['compare', '--from', input, '--to', input, '--protocol-version', '2026-07-28', '--quiet'],
+      ['split', input, '--config', 'tests/fixtures/split/split-config-basic.yaml', '--dry-run', '--quiet'],
+    ]) {
+      const result = spawnSync(process.execPath, ['build/index.js', ...command], { encoding: 'utf-8' });
+      expect({ command: command[0], status: result.status, stderr: result.stderr }).toMatchObject({ status: 0 });
+    }
+    const migration = spawnSync(process.execPath, ['build/index.js', 'migrate', input], { encoding: 'utf-8' });
+    expect(migration.status).not.toBe(0);
+    expect(migration.stdout).toBe('');
+    expect(migration.stderr).toContain('No supported migration path');
+    const dump = spawnSync(process.execPath, ['build/index.js', 'dump', '--to-version', '0.9.1'], { encoding: 'utf-8' });
+    expect(dump.status).not.toBe(0);
+    expect(dump.stderr).toContain('Unsupported MCP Description output version: 0.9.1');
+  }, 20_000);
+
+  it('compares schema-less preview and stable inputs without changing their identities', async () => {
+    const { $schema, ...document } = draftDocument;
+    const stable = join(directory, 'stable.json');
+    await writeFile(stable, JSON.stringify(document));
+    await writeFile(input, JSON.stringify({ ...document, mcpdesc: '0.9.1' }));
+    const diff = (from: string, to: string) => JSON.parse(execFileSync(process.execPath, [
+      'build/index.js', 'diff', '--from', from, '--to', to, '--protocol-version', '2026-07-28', '--quiet',
+    ], { encoding: 'utf-8' }));
+    expect(diff(stable, input).statistics).toEqual(diff(stable, stable).statistics);
+    const normalized = JSON.parse(execFileSync(process.execPath, ['build/index.js', 'normalize', input], { encoding: 'utf-8' }));
+    expect(normalized.mcpdesc).toBe('0.9.1');
+    expect(normalized).not.toHaveProperty('$schema');
+  }, 20_000);
 
   it('processes stable inputs across document commands without migration', async () => {
     await writeFile(input, JSON.stringify({

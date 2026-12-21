@@ -1506,7 +1506,7 @@ const PROJECT_GUIDE = `# project - Project MCP Descriptions
 Export an Effective Protocol View or a native MCP value for one protocol revision.
 
 ## When to Use
-Export protocol-specific declarations from a supported 0.8.0 or 0.9.0 document.
+Export protocol-specific declarations from a supported 0.8.0, 0.9.0, or 0.9.1 document.
 
 ## Basic Usage
 \`\`\`bash
@@ -1517,8 +1517,8 @@ mcpcontract project server.yaml --view native --kind tool --identifier search --
 ## Common Patterns
 - Effective views retain MCP Description metadata and select declarations for one protocol revision.
 - Native projection returns MCP declarations without MCP Description-only fields.
-- Effective: 0.8.0/0.9.0; native: 0.9.0 only.
-- Rules: selector > schema > default. Schema-less 0.9.0 uses stable rules; earlier drafts and RCs are retired.
+- Effective: 0.8.0/0.9.0/0.9.1; native: 0.9.0 and 0.9.1.
+- Rules: selector > schema > library default. Schema-less 0.9.0 uses stable rules; schema-less 0.9.1 follows the installed library default.
 `;
 
 const NORMALIZE_GUIDE = `# normalize - Normalize MCP Description Serialization
@@ -1533,10 +1533,12 @@ Use it to produce consistent, review-friendly JSON or YAML without editing docum
 \`\`\`bash
 mcpcontract normalize server.yaml --output normalized.yaml
 mcpcontract normalize server.json --key-order preserve --output server-preserved.json
+mcpcontract normalize server.json --selector 0.9.0
 \`\`\`
 
 ## Common Patterns
 - Supported key orders: \`document\` (default), \`preserve\`, and \`sorted\`.
+- \`--selector\` pins rules when needed; schema-less 0.9.1 uses the installed library default.
 - \`--format\` selects JSON or YAML; otherwise the output path or input format is used.
 - Normalization changes member ordering and formatting, not document values.
 - Normalization does not validate specification compliance; use \`validate\` separately.

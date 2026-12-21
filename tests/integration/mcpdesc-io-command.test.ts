@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { parseMcpDescriptionSource } from '@mcpdesc/core';
+import { defaultSpecifications } from '@mcpdesc/validator';
 
 jest.setTimeout(60_000);
 
@@ -139,6 +140,25 @@ tools:
     const diff = run(['diff', '--from', output, '--to', jsonInput, '--quiet']);
     expect(diff.status).toBe(0);
     expect(JSON.parse(diff.stdout).changes).toEqual([]);
+  });
+
+  it('writes and validates schema-less preview subsets without relabeling them', async () => {
+    await writeFile(input, JSON.stringify({ ...document, mcpdesc: '0.9.1', prompts: [] }));
+    const result = run([
+      'split', input, '--config', 'tests/fixtures/split/split-config-basic.yaml',
+      '--output-dir', directory, '--format', 'json', '--validate', '--quiet',
+    ]);
+    expect({ status: result.status, stderr: result.stderr }).toMatchObject({ status: 0 });
+    const subset = JSON.parse(await readFile(join(directory, 'dump-platform-identity.json'), 'utf-8'));
+    expect(subset.mcpdesc).toBe('0.9.1');
+    expect(subset).not.toHaveProperty('$schema');
+    expect(subset).not.toHaveProperty('prompts');
+    expect(subset.tools).toHaveLength(1);
+    const validated = run(['validate', join(directory, 'dump-platform-identity.json'), '--format', 'json']);
+    expect(validated.status).toBe(0);
+    expect(JSON.parse(validated.stdout)).toMatchObject({
+      valid: true, selector: defaultSpecifications['0.9.1']!.selector, selectionSource: 'default',
+    });
   });
 
   it('normalizes native projection without reordering it as a complete document', () => {
