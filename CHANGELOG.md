@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- toc -->
 
 - [[Unreleased]](#unreleased)
+- [[2.4.0-rc.2] - 2026-12-21](#240-rc2---2026-12-21)
 - [[2.4.0-rc.1] - 2026-11-29](#240-rc1---2026-11-29)
 - [[2.3.0] - 2026-11-28](#230---2026-11-28)
 - [[2.2.1] - 2026-11-20](#221---2026-11-20)
@@ -41,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- tocstop -->
 
 ## [Unreleased]
+
+## [2.4.0-rc.2] - 2026-12-21
 
 ### Added
 
@@ -742,7 +745,8 @@ This release consolidates pre-1.0 development into a single, stable v1.0 line. P
 - License: Apache-2.0
 - Repository: `github.com/cisco-open/mcptoolkit-contract`
 
-[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.1...HEAD
+[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.2...HEAD
+[2.4.0-rc.2]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.1...v2.4.0-rc.2
 [2.4.0-rc.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.3.0...v2.4.0-rc.1
 [2.3.0]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.0...v2.2.1

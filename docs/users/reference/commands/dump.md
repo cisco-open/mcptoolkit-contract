@@ -2,7 +2,7 @@
 
 Export the observed surface of a live MCP server as an MCP Description.
 
-Status: **preview** · CLI package: `2.4.0-rc.1`
+Status: **preview** · CLI package: `2.4.0-rc.2`
 
 ```bash
 mcpcontract dump [options]

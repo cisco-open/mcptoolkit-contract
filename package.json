@@ -1,6 +1,6 @@
 {
   "name": "@cisco_open/mcptoolkit-contract",
-  "version": "2.4.0-rc.1",
+  "version": "2.4.0-rc.2",
   "description": "CLI toolkit for MCP server contract management: exports observed server surfaces, generates changelogs and renders documentation",
   "type": "module",
   "main": "./build/index.js",
