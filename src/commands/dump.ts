@@ -420,7 +420,7 @@ export function dumpCommand(): Command {
     .option('--report-capture', 'Include sensitive pre-conversion MCP declarations in the report')
     .option('--protocol-wire-report <path>', 'Write sensitive SDK transport JSON-RPC messages as JSON')
     .configureHelp({
-      formatHelp: (cmd) => renderDumpTerminal(buildDumpReference(cmd, packageVersion()))
+      formatHelp: (cmd) => renderDumpTerminal(buildDumpReference(cmd))
     })
     .action(async (options: CLIOptions, command: Command) => {
       const safeEnums: Record<string, readonly string[]> = {

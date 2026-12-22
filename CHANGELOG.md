@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated Jest and its development dependencies to remove deprecated `glob` and `inflight` packages.
+- Moved CLI release selection guidance to the command reference index instead of embedding the package version in the generated `dump` page.
 
 ## [2.4.0-rc.2] - 2026-12-21
 

@@ -10,7 +10,7 @@ import {
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
 describe('dump reference framework', () => {
-  const reference = buildDumpReference(dumpCommand(), packageJson.version);
+  const reference = buildDumpReference(dumpCommand());
 
   it('derives every dump option from Commander metadata', () => {
     expect(reference.options.length).toBeGreaterThanOrEqual(30);
@@ -33,7 +33,14 @@ describe('dump reference framework', () => {
 
   it('keeps the generated dump page synchronized with the shared metadata', () => {
     const current = readFileSync('docs/users/reference/commands/dump.md', 'utf8');
-    expect(current).toContain(renderDumpMarkdown(reference).trim());
+    expect(current).toBe(renderDumpMarkdown(reference).trimEnd() + '\n');
+  });
+
+  it('does not embed the CLI package version or release status in the command page', () => {
+    const web = renderDumpMarkdown(reference);
+    expect(web).not.toContain(packageJson.version);
+    expect(web).not.toContain('CLI package:');
+    expect(web).not.toContain('Status: **');
   });
 
   it('keeps rare OAuth details in the dedicated online guide', () => {

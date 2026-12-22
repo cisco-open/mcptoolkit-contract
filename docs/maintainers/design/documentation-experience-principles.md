@@ -120,7 +120,7 @@ should not require the agent to retain every variant in the default context.
 Documentation may combine generated and authored content:
 
 - **Generated:** option inventory, aliases, defaults, command inventory,
-  release status, and syntax.
+  and syntax.
 - **Authored:** purpose, mode choice, examples, workflows, troubleshooting,
   security guidance, and adjacent command recommendations.
 
@@ -143,6 +143,10 @@ in version control and are covered by CI parity tests.
 Documentation is release-specific. Stable and preview references must be built
 from the corresponding package or Git tag. A moving `main` checkout must not
 silently change stable documentation.
+
+Identify and select releases at the documentation-set or publication level,
+not by embedding the CLI package version in individual command pages. The
+command reference index directs readers to the matching release tag.
 
 The documentation experience should explicitly distinguish:
 
@@ -244,3 +248,19 @@ Material documentation choices must be recorded with:
 - **Reconsider when:** agents cannot reliably access the online guide, the guide
   does not match the installed CLI version, or a concrete workflow requires
   expanded detail directly from the CLI.
+
+### ADR 4: Documentation release selection
+
+- **Problem:** package versions in individual command pages cause churn and can
+  be mistaken for command-specific versions.
+- **Options:** label each page or identify releases at the documentation-set
+  and publishing level.
+- **Selected:** keep command pages version-independent and direct readers to
+  matching release tags from the reference index.
+- **Human impact:** readers choose the documentation for their installed CLI
+  without repeated version labels on command pages.
+- **Agent impact:** agents use the selected release and installed CLI help for
+  version-specific syntax.
+- **Shared components:** generated command metadata and tag-specific releases.
+- **Reconsider when:** a documentation site or standalone page requires
+  independently visible release context.
