@@ -104,8 +104,8 @@ mcpcontract agents --command breaking
 **normalize** - Normalize MCP Description member order and serialization
 → Use when: You want document-oriented JSON/YAML output without changing values
 
-**migrate** - Upgrade mcpdesc to the maintained destination
-→ Use when: Explicitly upgrading 0.8.0 to stable 0.9.0
+**migrate** - Upgrade mcpdesc to the next format version
+→ Use when: Explicitly upgrading 0.8.0 to 0.9.0, or 0.9.0 to 0.9.1
 
 **validate** - Validate MCP descriptions, diffs, and split configs or show CLI compatibility
 → Use when: You want to verify schema compliance before publication
@@ -361,8 +361,8 @@ Choose either \`--config\` (with \`--mcp-server\` when needed) or direct transpo
 ### Output and Diagnostics
 - \`--output <file>\` - Output file (default: stdout)
 - \`--format <type>\` - json, yaml, or markdown (default: json)
-- \`--to-version <version>\` - mcpdesc: 0.9.0 (default), 0.8.0
-- \`--selector <id>\` - Pin output rules
+- \`--selector <id>\` - Pin output rules; omit it to use the installed default
+- \`--omit-schema\` - Leave \`$schema\` out of the output
 - \`--compact\` - Emit single-line JSON
 - \`--info <file>\` - Add contact, license, security, and other metadata from JSON/YAML
 - \`--report <file>\` - Write a dump diagnostics report; .json, .yaml/.yml, and .md/.markdown are supported; written even when the dump fails
@@ -391,7 +391,7 @@ For callback URLs and ports, pre-registered clients, scopes, secret handling, an
 ## What You Get
 
 A dump file containing:
-- **$schema** and **mcpdesc** - Exact schema and format version
+- **$schema** and **mcpdesc** - Exact schema and format version (always 0.9.1)
 - **info** - Server name, version, and descriptive metadata
 - **protocolVersions** - Negotiated MCP protocol revision
 - **capabilities** - Protocol-scoped server capability declarations
@@ -399,6 +399,8 @@ A dump file containing:
 - **resources** - Static resources with URI patterns
 - **resourceTemplates** - Dynamic resource templates
 - **prompts** - Available prompts with argument schemas
+
+A present list is complete for the surface observed at capture time, not for other contexts or later drift. \`[]\` means the server returned an empty list; an omitted list means the server does not advertise or implement it. \`--report\` records this per list in \`runtime.listings\`.
 
 ## Next Steps After Dump
 
@@ -1571,10 +1573,10 @@ Normal invocation: guidance on stderr, exit 1, no converted output.
 const MIGRATE_GUIDE = `# migrate - Migrate MCP Description Versions
 
 ## Purpose
-Upgrade 0.8.0 to the installed CLI's maintained destination: stable 0.9.0.
+Upgrade a document one format per run: 0.8.0 to 0.9.0, or 0.9.0 to 0.9.1. Run it twice to go from 0.8.0 to 0.9.1.
 
 ## When to Use
-Reviewed format upgrades, not ordinary 0.8.0 processing.
+Reviewed format upgrades, not ordinary processing.
 
 ## Basic Usage
 \`\`\`bash
@@ -1589,10 +1591,11 @@ Blockers stop output. Use \`--fixes file.json\` for reviewed fixes and \`--patch
 { "fixes": [{ "fix": "remove-property", "path": ["tools", 0, "annotations", "customFlag"] }] }
 \`\`\`
 
-Fix paths and patches refer to the 0.8.0 input. Reports: steps and selectors. \`--selector\`: destination rules, not format. No guessed fixes.
+Fixes apply only to 0.8.0 input; fix paths and patches refer to the input. Reports: steps and selectors. \`--selector\`: destination rules, not format. No guessed fixes.
+In 0.9.1, a present root list is complete for the surface the document describes; review lists after upgrading. Omitted lists stay omitted.
 Key order: \`preserve\` (default), \`document\` (same as normalize), or \`sorted\`. Ordering does not alter patch values.
-Already-current inputs are validated and reported unchanged; no implicit RC-to-RC conversion.
-\`--to-version\` is not supported by migrate. Pin the CLI version for reproducibility.
+0.9.1 inputs are validated and reported unchanged; no implicit RC-to-RC conversion.
+\`--to-version\` is not supported by dump or migrate. Pin the CLI version for reproducibility.
 0.7.0 inputs require CLI 2.0.5's convert command first. No migration recommendation is printed by migrate itself.
 `;
 

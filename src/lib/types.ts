@@ -190,7 +190,11 @@ export interface Root {
 // Pagination Types
 // ============================================================================
 
+export type ListingStatus = 'listed' | 'not-advertised' | 'not-implemented';
+export type PrimitiveList = 'tools' | 'resources' | 'resourceTemplates' | 'prompts';
+
 export interface PaginationResult<T> {
+  listing: ListingStatus;        // Only 'listed' makes an empty result an observation
   items: T[];                    // All items across all pages
   paginationDetected: boolean;   // Whether server used pagination
   pagesRetrieved: number;        // Number of pages fetched
@@ -240,6 +244,7 @@ export interface RuntimeFindings {
   corsSupport?: CorsSupport; // CORS support detection (HTTP/SSE transports only)
   pingSupported?: boolean; // Whether server responded to ping request (optional MCP utility for keepalive)
   pingLatencyMs?: number; // Round-trip latency in ms for ping (baseline connection performance)
+  listings?: Record<PrimitiveList, ListingStatus>; // How each primitive list was obtained
   
   // Split operation metadata (only present in split outputs)
   // Mirrors the structure of top-level dumpDetails for consistency
@@ -348,7 +353,7 @@ export interface CLIOptions {
   ping?: boolean;          // Probe legacy MCP ping support (modern protocols do not send ping)
   protocol?: 'legacy' | 'auto' | '2026-07-28'; // MCP protocol negotiation mode
   selector?: string;       // Exact MCP Description validation/output selector
-  toVersion?: string;
+  omitSchema?: boolean;    // Leave $schema out of the generated MCP Description
   info?: string;           // Path to enrichment info file (for dump command)
   report?: string;         // Write a machine-readable dump diagnostics report
   reportCapture?: boolean;

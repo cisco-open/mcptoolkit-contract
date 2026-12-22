@@ -5,7 +5,7 @@
 import { mkdir, open } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import * as YAML from 'yaml';
-import type { ContractDump } from './types.js';
+import type { ContractDump, ListingStatus, PrimitiveList } from './types.js';
 
 export interface DumpReportFinding {
   code: string;
@@ -43,6 +43,7 @@ export interface DumpReport {
     pingSupported?: boolean;
     pingLatencyMs?: number;
     paginationSupport?: unknown;
+    listings?: Record<PrimitiveList, ListingStatus>;
   };
   authentication: {
     mode: 'none' | 'auto' | 'oauth';
@@ -104,6 +105,16 @@ export function buildDumpReport(params: {
   const execution = params.dump?.dumpDetails.dumpExecution as Record<string, unknown> | undefined;
   const target = params.config.transport;
   const findings: DumpReportFinding[] = [];
+  const listings = params.dump?.dumpDetails.dumpExecution.listings;
+  for (const [list, status] of Object.entries(listings ?? {})) {
+    if (status === 'not-implemented') {
+      findings.push({
+        code: 'LIST_NOT_IMPLEMENTED',
+        severity: 'info',
+        message: `The server advertises the capability but does not implement the ${list} listing; the list is omitted from the MCP Description.`
+      });
+    }
+  }
   if (params.error) {
     findings.push({
       code: 'DUMP_FAILED',
@@ -149,7 +160,8 @@ export function buildDumpReport(params: {
       corsSupport: execution?.corsSupport,
       pingSupported: execution?.pingSupported as boolean | undefined,
       pingLatencyMs: execution?.pingLatencyMs as number | undefined,
-      paginationSupport: execution?.paginationSupport
+      paginationSupport: execution?.paginationSupport,
+      listings
     },
     authentication: {
       mode: params.authMode,

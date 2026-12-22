@@ -14,7 +14,7 @@ describe('MCP Description selector policy', () => {
     expect(resolveMcpDescriptionSelection({ mcpdesc: '0.9.1' })).toMatchObject({
       selector: previewSelector, selectorForLibrary: undefined, source: 'default', defaulted: true,
     });
-    expect(resolveOutputSelection().selector).toBe('0.9.0');
+    expect(resolveOutputSelection()).toMatchObject({ selector: previewSelector, source: 'default' });
   });
 
   it('pins the maintained schema identity', () => {
@@ -23,7 +23,7 @@ describe('MCP Description selector policy', () => {
       .toMatchObject({ selector, source: 'schema-derived', defaulted: false });
   });
 
-  it('handles preview schema identity and explicit selection without changing output defaults', () => {
+  it('handles preview schema identity and explicit selection', () => {
     const document = { mcpdesc: '0.9.1', $schema: schema(previewSelector) };
     expect(resolveMcpDescriptionSelection(document)).toMatchObject({
       selector: previewSelector, selectorForLibrary: previewSelector, source: 'schema-derived',
@@ -33,7 +33,7 @@ describe('MCP Description selector policy', () => {
     });
     expect(() => resolveMcpDescriptionSelection(document, '0.9.0')).toThrow();
     expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.1', $schema: schema('0.9.1-draft.1') })).toThrow();
-    expect(() => resolveOutputSelection('0.9.1')).toThrow('Unsupported MCP Description output version');
+    expect(() => resolveOutputSelection(undefined, '0.9.0')).toThrow();
   });
 
   it('uses the maintained selector for the shared stable URI', () => {
@@ -57,8 +57,13 @@ describe('MCP Description selector policy', () => {
     expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.0', $schema: 12 })).toThrow();
     expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.8.0', $schema: schema('0.9.0-rc.1') })).toThrow();
     expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.0' }, '0.8.0')).toThrow();
-    expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.0', $schema: schema('0.9.0-rc.2') })).toThrow('supported selector');
-    expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.8.0', $schema: schema('0.8.0-rc.4') })).toThrow('supported selector');
+    expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.0', $schema: schema('0.9.0-rc.2') })).toThrow('0.9.0-rc.2 is not supported');
+    expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.8.0', $schema: schema('0.8.0-rc.4') })).toThrow('0.8.0-rc.4 is not supported');
     expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.7.0' })).toThrow('CLI 2.0.5');
+  });
+
+  it.each(['0.9.1-rc.1', '0.9.1-rc.999'])('names the unsupported release candidate %s', (candidate) => {
+    expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.1', $schema: schema(candidate) }))
+      .toThrow(`MCP Description ${candidate} is not supported by this CLI. Update the document: set $schema to ${schema(previewSelector)}`);
   });
 });

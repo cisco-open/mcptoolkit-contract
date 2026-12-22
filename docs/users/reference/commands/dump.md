@@ -10,6 +10,8 @@ mcpcontract dump [options]
 
 Use `dump` to export the observed surface of a live MCP server as an MCP Description for validation, documentation, migration, or version comparison. The observation records MCP primitives (Tools, Resources, Resource Templates, and Prompts), server metadata, and represented protocol capabilities available in the selected connection and runtime context; it may be partial rather than the server's complete durable surface.
 
+The output is always MCP Description 0.9.1. A present list is complete for the surface observed at capture time; it says nothing about other contexts or later drift. `[]` means the server returned an empty list. An omitted list means the server does not advertise or implement it, so nothing is asserted.
+
 ## Connection modes
 - **Configuration file:** Recommended for saved server definitions and repeatable automation. Use --mcp-server when the file contains multiple servers.
 - **Direct HTTP or SSE:** Requires --transport streamable-http|sse and --url. HTTP headers can be supplied repeatedly with --header.
@@ -84,8 +86,8 @@ mcpcontract validate dump.json --schema mcpdesc
 | `--cors-origin <origin>` | Origin header for CORS preflight testing (default: http://localhost:3000) | `http://localhost:3000` |
 | `--page-size <number>` | Request specific page size for pagination (hint to server, not guaranteed) | - |
 | `--ping` | Probe ping support for legacy MCP protocol eras (not sent for modern protocols) | `false` |
-| `--to-version <version>` | Output MCP Description format: 0.9.0 (default) or 0.8.0 | `0.9.0` |
-| `--selector <selector>` | Pin rules for the requested output format | - |
+| `--selector <selector>` | Pin MCP Description 0.9.1 output rules | - |
+| `--omit-schema` | Leave $schema out of the generated MCP Description | `false` |
 | `-i, --info <path>` | Enrichment info file (JSON/YAML) — adds contact, license, security, and other metadata | - |
 | `--report <path>` | Write dump diagnostics report (JSON, YAML, or Markdown from file extension) | - |
 | `--report-capture` | Include sensitive pre-conversion MCP declarations in the report | - |
@@ -123,9 +125,11 @@ mcpcontract validate dump.json --schema mcpdesc
 ### `--protocol-wire-report <path>`
 - Writes opted-in JSON-RPC messages to a separate file.
 - It excludes HTTP headers, HTTP/SSE framing, OAuth exchanges, and transport-parser-rejected messages.
-### `--to-version <version>`
-- 0.9.0 is the stable default.
-- 0.8.0 emits the previous stable format.
+### `--selector <selector>`
+- Omit it to use the default rules of the installed CLI release.
+### `--omit-schema`
+- By default, $schema identifies the exact schema this CLI release writes.
+- Without $schema, readers apply their own default rules for the declared mcpdesc format.
 ### `-q, --quiet`
 - Suppresses progress messages.
 - Does not suppress errors or the requested artifact.

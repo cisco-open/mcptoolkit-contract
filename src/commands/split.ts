@@ -306,6 +306,9 @@ export function splitCommand(): Command {
 
         if (!options.quiet) {
           console.log('\n✓ Split completed successfully');
+          if (results[0]?.document.mcpdesc === '0.9.1') {
+            console.log('  Each file describes only its selected tools, not the complete source surface.');
+          }
         }
 
       } catch (error) {

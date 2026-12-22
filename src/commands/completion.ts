@@ -7,7 +7,7 @@
  */
 
 import { Command } from 'commander';
-import { CLI_MCPDESC_SELECTORS, DEFAULT_MIGRATION_VERSION } from '../lib/mcpdesc-target.js';
+import { CLI_MCPDESC_SELECTORS, MIGRATION_STEPS, OUTPUT_VERSION, selectorsForFormats } from '../lib/mcpdesc-target.js';
 
 export function completionCommand(): Command {
   const cmd = new Command('completion');
@@ -71,7 +71,8 @@ function detectShell(): string | null {
  */
 function generateCompletionScript(shell: string): string {
   const selectors = CLI_MCPDESC_SELECTORS.join(' ');
-  const migrationSelectors = CLI_MCPDESC_SELECTORS.filter((selector) => selector.startsWith(DEFAULT_MIGRATION_VERSION)).join(' ');
+  const migrationSelectors = selectorsForFormats(MIGRATION_STEPS.values()).join(' ');
+  const dumpSelectors = selectorsForFormats([OUTPUT_VERSION]).join(' ');
   if (shell === 'bash') {
     return `# mcpcontract completion for bash
 _mcpcontract_completion() {
@@ -110,10 +111,10 @@ _mcpcontract_completion() {
             return
             ;;
         --to-version)
-            if [[ "\${cmd}" == migrate ]]; then
-                COMPREPLY=()
-            else
+            if [[ "\${cmd}" == convert ]]; then
                 COMPREPLY=( $(compgen -W "0.8.0 0.9.0" -- "\${cur}") )
+            else
+                COMPREPLY=()
             fi
             return
             ;;
@@ -156,6 +157,8 @@ _mcpcontract_completion() {
         --selector)
             if [[ "\${cmd}" == migrate ]]; then
                 COMPREPLY=( $(compgen -W "${migrationSelectors}" -- "\${cur}") )
+            elif [[ "\${cmd}" == dump ]]; then
+                COMPREPLY=( $(compgen -W "${dumpSelectors}" -- "\${cur}") )
             else
                 COMPREPLY=( $(compgen -W "${selectors}" -- "\${cur}") )
             fi
@@ -302,7 +305,7 @@ _mcpcontract_completion() {
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     dump)
-                        local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --report-capture --protocol-wire-report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
+                        local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --report-capture --protocol-wire-report --skip-cors-check --cors-origin --page-size --ping --omit-schema --selector --help"
                         COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                         ;;
                     split)
@@ -420,7 +423,7 @@ _mcpcontract_completion() {
                                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                                 ;;
                             dump)
-                                local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --report-capture --protocol-wire-report --skip-cors-check --cors-origin --page-size --ping --to-version --selector --help"
+                                local opts="--wizard --config --mcp-server --server-name --transport --url --header --command --args --env --output --format --compact --quiet --verbose --protocol --auth --oauth-scope --oauth-resource --oauth-callback-port --oauth-callback-url --oauth-client-id --oauth-client-secret --oauth-client-secret-file --info --report --report-capture --protocol-wire-report --skip-cors-check --cors-origin --page-size --ping --omit-schema --selector --help"
                                 COMPREPLY=( $(compgen -W "\${opts}" -- "\${cur}") )
                                 ;;
                             diff)
@@ -526,8 +529,8 @@ _mcp_contract() {
                         '--cors-origin[CORS preflight origin]:origin:' \\
                         '--page-size[Page size for pagination testing]:number:' \
                         '--ping[Probe ping support for legacy MCP eras]' \
-                        '--to-version[Output MCP Description format]:version:(0.8.0 0.9.0)' \
-                        '--selector[Output rule selector]:selector:(${selectors})' \\
+                        '--omit-schema[Leave $schema out of the output]' \
+                        '--selector[Output rule selector]:selector:(${dumpSelectors})' \\
                         '--auth[Authentication mode]:mode:(none auto oauth)' \\
                         '--oauth-scope[Exact OAuth scope to request (repeatable)]:scope:' \\
                         '--oauth-resource[Override OAuth resource value]:uri:' \\
@@ -828,8 +831,8 @@ complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -s o -l output
 complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -l evidence-dir -d "Evidence directory" -F
 complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -l timeout -d "Per-request timeout"
 complete -c mcpcontract -n "__fish_seen_subcommand_from discover" -s q -l quiet -d "Suppress report written status"
-complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l to-version -d "Output MCP Description format" -a "0.8.0 0.9.0"
-complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l selector -d "Output rule selector" -a "${selectors}"
+complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l omit-schema -d "Leave the schema reference out of the output"
+complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l selector -d "Output rule selector" -a "${dumpSelectors}"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l auth -d "Authentication mode" -a "none auto oauth"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-scope -d "Exact OAuth scope to request (repeatable)"
 complete -c mcpcontract -n "__fish_seen_subcommand_from dump" -l oauth-resource -d "Override OAuth resource value"

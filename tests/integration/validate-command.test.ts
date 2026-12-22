@@ -53,9 +53,9 @@ describe('validate compatibility display', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(`mcpcontract ${version}`);
     expect(result.stdout).toContain('Validate and process: 0.8.0, 0.9.0, 0.9.1');
-    expect(result.stdout).toContain('Migration target: 0.9.0');
-    expect(result.stdout).toContain('--to-version 0.8.0');
-    expect(result.stdout).not.toContain('--to-version 0.9.1');
+    expect(result.stdout).toContain('Dump output: 0.9.1');
+    expect(result.stdout).toContain('Migration: 0.8.0 to 0.9.0, 0.9.0 to 0.9.1');
+    expect(result.stdout).not.toContain('--to-version');
     expect(result.stdout).toContain(`- ${version} (installed):`);
     expect(result.stdout).toContain('- 2.0.5: convert legacy dumps or 0.7.0 to 0.8.0.');
     expect(result.stdout).toContain('- 1.2.4: process 0.7.0 without upgrading.');

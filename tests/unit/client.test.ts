@@ -29,6 +29,7 @@ describe('MCPClient capability handling', () => {
     };
 
     await expect(client.listPromptsComplete()).resolves.toEqual({
+      listing: 'not-advertised',
       items: [],
       paginationDetected: false,
       pagesRetrieved: 0,

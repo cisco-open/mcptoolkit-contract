@@ -55,7 +55,7 @@ when creating or updating CLI documentation. It complements the
 - `convert` - Show historical CLI guidance only; no conversion is performed
 - `project` - Export an effective protocol view or native MCP declaration
 - `normalize` - Normalize MCP Description member order and JSON/YAML serialization
-- `migrate` - Upgrade MCP Description documents through reviewed steps (maintained 0.9.0 destination)
+- `migrate` - Upgrade MCP Description documents one reviewed step per run (0.8.0 to 0.9.0, 0.9.0 to 0.9.1)
 - `validate` - Validate files against MCP schemas
 - `document` - Generate human-readable documentation
 - `diff` - Compare dumps and generate structural diff
@@ -168,9 +168,10 @@ revision; the 0.9.0 identity selects the stable specification. Core and
 validator are pinned at 0.14.0-rc.3 / 0.15.0-rc.3 to support 0.9.1 preview
 processing; schema-less 0.9.1 inputs use the libraries' configured default.
 
-Generation defaults to stable `0.9.0`; `dump --to-version 0.8.0` selects the
-previous stable format. Migration targets `0.9.0` using the maintained stable
-rules. Modern processing supports
+Generation writes a single format, `0.9.1`, with the `$schema` of the libraries'
+default selector; `dump --omit-schema` leaves it out. `dump` and `migrate` have
+no `--to-version`. Migration takes one step per run (`MIGRATION_STEPS`).
+Modern processing supports
 0.8.0, 0.9.0, and 0.9.1; native projection supports 0.9.0 and 0.9.1. Reject 0.7.0 with guidance
 to use CLI 2.0.5's `convert` for migration to 0.8.0. CLI 1.2.4 only processes
 historical 0.7.0; it cannot emit 0.8.0. Current `convert` is guidance-only.
@@ -186,6 +187,19 @@ projection can opt into document key order with `--key-order document`.
 Update the README compatibility table when defaults or support change. See the
 [selector design](docs/maintainers/design/versions-and-selectors.md) and
 [user guide](docs/versions-and-selectors.md).
+
+Rules that are easy to get wrong:
+
+- **Use the format, not an RC.** Set `mcpdesc` to `0.9.1` and omit the selector
+  when calling core or validator; they apply their default for that format.
+  `0.9.1` is a format, not a selector, until its stable release. In tests, read
+  `defaultSpecifications` and `specificationProvenance` instead of writing an RC
+  selector or schema URI.
+- **List completeness always has a scope.** A present 0.9.1 root list is
+  complete for the surface the document describes. For a dump, that is the
+  surface observed at capture time. It is not a claim about other contexts or
+  later runtime drift. `[]` means the server returned an empty list; omission
+  means nothing is asserted.
 
 The MCP Description (`mcpdesc`) specification is published at
 [mcpdesc.org](https://mcpdesc.org/format/) and developed in the canonical

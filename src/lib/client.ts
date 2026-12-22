@@ -713,6 +713,18 @@ export class MCPClient {
     }
   }
 
+  private notListed<T>(listing: 'not-advertised' | 'not-implemented'): PaginationResult<T> {
+    return { listing, items: [], paginationDetected: false, pagesRetrieved: 0, totalItems: 0 };
+  }
+
+  private advertises(capability: 'tools' | 'resources' | 'prompts', method: string): boolean {
+    if (this.client.getServerCapabilities()?.[capability]) return true;
+    if (this.options.verbose && !this.options.quiet) {
+      console.error(`[VERBOSE] Server does not advertise ${capability} capability; skipping ${method}`);
+    }
+    return false;
+  }
+
   /**
    * List all tools
    */
@@ -730,6 +742,8 @@ export class MCPClient {
     let paginationDetected = false;
     let pagesRetrieved = 0;
     const maxPages = 1000; // Safety limit
+
+    if (!this.advertises('tools', 'tools/list')) return this.notListed('not-advertised');
 
     try {
       do {
@@ -773,6 +787,7 @@ export class MCPClient {
       }
 
       return {
+        listing: 'listed',
         items: allItems,
         paginationDetected,
         pagesRetrieved,
@@ -782,15 +797,7 @@ export class MCPClient {
       if (this.options.verbose) {
         console.error(`[VERBOSE] listTools error: code=${(error as any).code}, message=${(error as Error).message}`);
       }
-      // Tools might not be supported, return empty result
-      if (this.isMethodNotSupported(error)) {
-        return {
-          items: [],
-          paginationDetected: false,
-          pagesRetrieved: 0,
-          totalItems: 0
-        };
-      }
+      if (this.isMethodNotSupported(error)) return this.notListed('not-implemented');
       throw new MCPProtocolError(
         `Failed to list tools: ${(error as Error).message}`,
         'LIST_TOOLS_FAILED',
@@ -816,6 +823,8 @@ export class MCPClient {
     let paginationDetected = false;
     let pagesRetrieved = 0;
     const maxPages = 1000;
+
+    if (!this.advertises('resources', 'resources/list')) return this.notListed('not-advertised');
 
     try {
       do {
@@ -858,6 +867,7 @@ export class MCPClient {
       }
 
       return {
+        listing: 'listed',
         items: allItems,
         paginationDetected,
         pagesRetrieved,
@@ -867,14 +877,7 @@ export class MCPClient {
       if (this.options.verbose) {
         console.error(`[VERBOSE] listResources error: code=${(error as any).code}, message=${(error as Error).message}`);
       }
-      if (this.isMethodNotSupported(error)) {
-        return {
-          items: [],
-          paginationDetected: false,
-          pagesRetrieved: 0,
-          totalItems: 0
-        };
-      }
+      if (this.isMethodNotSupported(error)) return this.notListed('not-implemented');
       throw new MCPProtocolError(
         `Failed to list resources: ${(error as Error).message}`,
         'LIST_RESOURCES_FAILED',
@@ -900,6 +903,8 @@ export class MCPClient {
     let paginationDetected = false;
     let pagesRetrieved = 0;
     const maxPages = 1000;
+
+    if (!this.advertises('resources', 'resources/templates/list')) return this.notListed('not-advertised');
 
     try {
       do {
@@ -942,6 +947,7 @@ export class MCPClient {
       }
 
       return {
+        listing: 'listed',
         items: allItems,
         paginationDetected,
         pagesRetrieved,
@@ -951,14 +957,7 @@ export class MCPClient {
       if (this.options.verbose) {
         console.error(`[VERBOSE] listResourceTemplates error: code=${(error as any).code}, message=${(error as Error).message}`);
       }
-      if (this.isMethodNotSupported(error)) {
-        return {
-          items: [],
-          paginationDetected: false,
-          pagesRetrieved: 0,
-          totalItems: 0
-        };
-      }
+      if (this.isMethodNotSupported(error)) return this.notListed('not-implemented');
       throw new MCPProtocolError(
         `Failed to list resource templates: ${(error as Error).message}`,
         'LIST_RESOURCE_TEMPLATES_FAILED',
@@ -985,17 +984,7 @@ export class MCPClient {
     let pagesRetrieved = 0;
     const maxPages = 1000;
 
-    if (!this.client.getServerCapabilities()?.prompts) {
-      if (this.options.verbose && !this.options.quiet) {
-        console.error('[VERBOSE] Server does not advertise prompts capability; skipping prompts/list');
-      }
-      return {
-        items: [],
-        paginationDetected: false,
-        pagesRetrieved: 0,
-        totalItems: 0
-      };
-    }
+    if (!this.advertises('prompts', 'prompts/list')) return this.notListed('not-advertised');
 
     try {
       do {
@@ -1038,6 +1027,7 @@ export class MCPClient {
       }
 
       return {
+        listing: 'listed',
         items: allItems,
         paginationDetected,
         pagesRetrieved,
@@ -1047,14 +1037,7 @@ export class MCPClient {
       if (this.options.verbose) {
         console.error(`[VERBOSE] listPrompts error: code=${(error as any).code}, message=${(error as Error).message}`);
       }
-      if (this.isMethodNotSupported(error)) {
-        return {
-          items: [],
-          paginationDetected: false,
-          pagesRetrieved: 0,
-          totalItems: 0
-        };
-      }
+      if (this.isMethodNotSupported(error)) return this.notListed('not-implemented');
       throw new MCPProtocolError(
         `Failed to list prompts: ${(error as Error).message}`,
         'LIST_PROMPTS_FAILED',

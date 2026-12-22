@@ -28,7 +28,7 @@ import {
 import { contractDumpToMcpDescription, applyEnrichment, type EnrichmentInfo } from '../lib/mcpdesc-converter.js';
 import { parseDocumentSource } from '../lib/mcpdesc-io.js';
 import { validateMcpDescription } from '@mcpdesc/validator';
-import { DEFAULT_OUTPUT_VERSION, resolveOutputSelection } from '../lib/mcpdesc-target.js';
+import { CLI_MCPDESC_SELECTORS, OUTPUT_VERSION, resolveOutputSelection } from '../lib/mcpdesc-target.js';
 import { formatMcpDescriptionDiagnostic } from '../lib/mcpdesc-diagnostics.js';
 import { buildDumpReport, sanitizeReportUrl, writeDumpReport, writeProtocolWireReport } from '../lib/dump-report.js';
 import { buildDumpReference, renderDumpTerminal } from '../lib/dump-reference.js';
@@ -164,10 +164,8 @@ async function runDump(options: CLIOptions, context: { dump?: ContractDump; conf
   if (options.reportCapture && !options.report) {
     throw new ConfigurationError('--report-capture requires --report');
   }
-  const toVersion = options.toVersion ?? DEFAULT_OUTPUT_VERSION;
-  const selection = resolveOutputSelection(toVersion, options.selector);
-  const selector = selection.selector;
-  log(`MCP Description ${toVersion}: ${selector} (${selection.source})`, options);
+  const selection = resolveOutputSelection(OUTPUT_VERSION, options.selector);
+  log(`MCP Description ${OUTPUT_VERSION}: ${selection.selector} (${selection.source})`, options);
   // Show helpful message about --quiet flag when outputting to stdout
   if (!options.output && !options.quiet) {
     log('Tip: Use --quiet flag to suppress these messages when piping output', options);
@@ -268,8 +266,8 @@ async function runDump(options: CLIOptions, context: { dump?: ContractDump; conf
 
   // Convert to mcpdesc format
   const mcpdesc = contractDumpToMcpDescription(dump, {
-    toVersion,
-    selector,
+    omitSchema: options.omitSchema,
+    selector: selection.selectorForLibrary,
     onUnsupportedServerCapabilities: (capabilities) => {
       console.error(
         `[WARN] Server capabilities not representable in MCP Description were omitted: ${capabilities.join(', ')}. ` +
@@ -290,23 +288,16 @@ async function runDump(options: CLIOptions, context: { dump?: ContractDump; conf
     log('✓ Enrichment applied', options);
   }
 
-  const validation = validateMcpDescription(
-    mcpdesc,
-    { selector },
-  );
+  const validation = selection.selectorForLibrary
+    ? validateMcpDescription(mcpdesc, { selector: selection.selectorForLibrary })
+    : validateMcpDescription(mcpdesc);
   if (!validation.valid) {
     const diagnostics = validation.diagnostics
       .map((diagnostic) => {
         const formatted = formatMcpDescriptionDiagnostic(diagnostic);
-        const [collection, index, field] = diagnostic.path ?? [];
-        if (collection === 'prompts' && typeof index === 'number') {
-          const prompt = dump.prompts[index];
-          if (prompt) {
-            const emptyArguments = field === 'arguments' && Array.isArray(prompt.arguments) && prompt.arguments.length === 0;
-            return `${formatted}\n  Prompt: ${JSON.stringify(prompt.name)}${emptyArguments ? '\n  Captured arguments: [] (MCP Description requires this field to be omitted when empty)' : ''}`;
-          }
-        }
-        return formatted;
+        const [collection, index] = diagnostic.path ?? [];
+        const prompt = collection === 'prompts' && typeof index === 'number' ? dump.prompts[index] : undefined;
+        return prompt ? `${formatted}\n  Prompt: ${JSON.stringify(prompt.name)}` : formatted;
       })
       .join('\n');
     throw new MCPProtocolError(
@@ -413,8 +404,8 @@ export function dumpCommand(): Command {
     .option('--cors-origin <origin>', 'Origin header for CORS preflight testing (default: http://localhost:3000)', 'http://localhost:3000')
     .option('--page-size <number>', 'Request specific page size for pagination (hint to server, not guaranteed)', parseNumber)
     .option('--ping', 'Probe ping support for legacy MCP protocol eras (not sent for modern protocols)', false)
-    .option('--to-version <version>', 'Output MCP Description format: 0.9.0 (default) or 0.8.0', DEFAULT_OUTPUT_VERSION)
-    .option('--selector <selector>', 'Pin rules for the requested output format')
+    .option('--selector <selector>', `Pin MCP Description ${OUTPUT_VERSION} output rules`)
+    .option('--omit-schema', 'Leave $schema out of the generated MCP Description', false)
     .option('-i, --info <path>', 'Enrichment info file (JSON/YAML) — adds contact, license, security, and other metadata')
     .option('--report <path>', 'Write dump diagnostics report (JSON, YAML, or Markdown from file extension)')
     .option('--report-capture', 'Include sensitive pre-conversion MCP declarations in the report')
@@ -428,10 +419,9 @@ export function dumpCommand(): Command {
         format: ['json', 'yaml', 'yml', 'markdown', 'md'],
         protocol: ['legacy', 'auto', '2026-07-28'],
         auth: ['none', 'auto', 'oauth'],
-        toVersion: ['0.8.0', '0.9.0'],
-        selector: ['0.8.0', '0.8.0-rev.20261021', '0.9.0'],
+        selector: CLI_MCPDESC_SELECTORS,
       };
-      const safeScalars = new Set(['compact', 'quiet', 'verbose', 'skipCorsCheck', 'pageSize', 'ping', 'reportCapture']);
+      const safeScalars = new Set(['compact', 'quiet', 'verbose', 'skipCorsCheck', 'pageSize', 'ping', 'reportCapture', 'omitSchema']);
       const invocation: Record<string, unknown> = {};
       for (const option of command.options) {
         const key = option.attributeName();
@@ -464,8 +454,8 @@ export function dumpCommand(): Command {
         if (options.wizard || !hasAnyOption) {
           // Dynamically import wizard to avoid circular dependencies
           const { runWizardInteractive } = await import('./wizard.js');
-          resolveOutputSelection(options.toVersion, options.selector);
-          await runWizardInteractive({ toVersion: options.toVersion, selector: options.selector });
+          resolveOutputSelection(OUTPUT_VERSION, options.selector);
+          await runWizardInteractive({ omitSchema: options.omitSchema, selector: options.selector });
           return;
         }
         
@@ -497,7 +487,7 @@ export function dumpCommand(): Command {
               error,
               dump: context.dump,
               mcpDescriptionValid: false,
-              mcpDescriptionVersion: context.dump ? options.toVersion ?? DEFAULT_OUTPUT_VERSION : undefined,
+              mcpDescriptionVersion: context.dump ? OUTPUT_VERSION : undefined,
               invocation,
               includeCapture: options.reportCapture,
               selectedScopes: options.oauthScope

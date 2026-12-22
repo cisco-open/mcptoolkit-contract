@@ -10,8 +10,8 @@ import { Command } from 'commander';
 import { writeFile, readFile } from 'node:fs/promises';
 import { type McpDescriptionSelector } from '@mcpdesc/validator';
 import {
-  CLI_MCPDESC_FORMATS, CLI_MCPDESC_SELECTORS, CLI_OUTPUT_FORMATS, DEFAULT_MIGRATION_VERSION,
-  DEFAULT_OUTPUT_VERSION, HISTORICAL_PROCESSING_CLI_VERSION, LEGACY_CONVERSION_CLI_VERSION,
+  CLI_MCPDESC_FORMATS, CLI_MCPDESC_SELECTORS, MIGRATION_STEPS,
+  OUTPUT_VERSION, HISTORICAL_PROCESSING_CLI_VERSION, LEGACY_CONVERSION_CLI_VERSION,
 } from '../lib/mcpdesc-target.js';
 import { Validator, ValidationError, detectSchemaType, type SchemaType, type ValidationResult } from '../lib/validator.js';
 
@@ -333,13 +333,12 @@ async function displayCompatibility(options: ValidateCommandOptions, cliVersion:
  * Show what this installed CLI supports independently of the release history.
  */
 function formatCompatibilitySummary(cliVersion: string): string {
-  const alternatives = CLI_OUTPUT_FORMATS.filter((format) => format !== DEFAULT_OUTPUT_VERSION);
   return [
     `MCP Description Compatibility (mcpcontract ${cliVersion})`,
     '',
     `Validate and process: ${CLI_MCPDESC_FORMATS.join(', ')}`,
-    `Dump output: ${DEFAULT_OUTPUT_VERSION} by default${alternatives.map((format) => `; use --to-version ${format} to emit ${format}`).join('')}`,
-    `Migration target: ${DEFAULT_MIGRATION_VERSION}`,
+    `Dump output: ${OUTPUT_VERSION}`,
+    `Migration: ${[...MIGRATION_STEPS].map(([from, to]) => `${from} to ${to}`).join(', ')} (one step per run)`,
     'Native projection: requires MCP Description 0.9.0 or 0.9.1',
     'MCP Description 0.9.1 uses the installed library default unless --selector or a recognized $schema pins rules.',
     `Supported selectors: ${CLI_MCPDESC_SELECTORS.join(', ')}`,

@@ -73,7 +73,13 @@ export class ContractDumper {
 
       // Build runtime findings
       const dumpExecution: any = {
-        mcpProtocolUsed: serverInfo.protocolVersion
+        mcpProtocolUsed: serverInfo.protocolVersion,
+        listings: {
+          tools: toolsResult.listing,
+          resources: resourcesResult.listing,
+          resourceTemplates: resourceTemplatesResult.listing,
+          prompts: promptsResult.listing
+        }
       };
       if (sessionIdSupported !== undefined) {
         dumpExecution.sessionIdSupported = sessionIdSupported;

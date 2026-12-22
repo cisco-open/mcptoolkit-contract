@@ -6,10 +6,12 @@ import {
   type McpDescriptionSelector,
 } from '@mcpdesc/validator';
 
-export const DEFAULT_OUTPUT_VERSION = '0.9.0';
-export const DEFAULT_MIGRATION_VERSION = '0.9.0';
+export const OUTPUT_VERSION = '0.9.1';
+export const MIGRATION_STEPS: ReadonlyMap<string, string> = new Map([
+  ['0.8.0', '0.9.0'],
+  ['0.9.0', '0.9.1'],
+]);
 export const CLI_MCPDESC_FORMATS = ['0.8.0', '0.9.0', '0.9.1'] as const;
-export const CLI_OUTPUT_FORMATS = ['0.8.0', '0.9.0'] as const;
 export const LEGACY_CONVERSION_CLI_VERSION = '2.0.5';
 export const HISTORICAL_PROCESSING_CLI_VERSION = '1.2.4';
 export const LEGACY_CONVERSION_GUIDANCE =
@@ -22,6 +24,11 @@ export const CLI_MCPDESC_SELECTORS: readonly McpDescriptionSelector[] = [
   '0.8.0',
   ...CLI_MCPDESC_FORMATS.map((format) => defaultSpecifications[format]!.selector),
 ];
+
+export function selectorsForFormats(formats: Iterable<string>): McpDescriptionSelector[] {
+  const wanted = [...formats];
+  return CLI_MCPDESC_SELECTORS.filter((selector) => wanted.some((format) => selector.startsWith(format)));
+}
 
 export type SelectionSource = 'explicit' | 'schema-derived' | 'default';
 
@@ -41,6 +48,21 @@ export class McpDescriptionSelectionError extends Error {
 
 function selectionError(code: string, message: string, path: string[]): never {
   throw new McpDescriptionSelectionError([{ code, severity: 'error', message, path }]);
+}
+
+// Matched by URI shape because the libraries eventually stop recognizing retired candidates.
+const RELEASE_CANDIDATE_SCHEMA = /^https:\/\/mcpdesc\.org\/schema\/mcp-description\/(\d+\.\d+\.\d+)(-rc\.\d+)\.json$/;
+
+function rejectUnsupportedReleaseCandidate(schema: unknown, format: (typeof CLI_MCPDESC_FORMATS)[number]): void {
+  const match = typeof schema === 'string' ? RELEASE_CANDIDATE_SCHEMA.exec(schema) : null;
+  if (!match || match[1] !== format
+    || CLI_MCPDESC_SELECTORS.some((selector) => specificationProvenance[selector].schemaUri === schema)) return;
+  const version = `${match[1]}${match[2]}`;
+  const current = specificationProvenance[defaultSpecifications[format]!.selector].schemaUri;
+  selectionError('unsupported-release-candidate',
+    `MCP Description ${version} is not supported by this CLI. ` +
+    `Update the document: set $schema to ${current} or remove it, then validate. ` +
+    `To keep it unchanged, use a CLI release that supports ${version}.`, ['$schema']);
 }
 
 export function checkMcpDescriptionInputVersion(document: unknown, name: string): void {
@@ -73,6 +95,10 @@ export function resolveMcpDescriptionSelection(document: unknown, requested?: st
   }
   const resolution = resolveMcpDescriptionSpecification(document, requested === undefined
     ? undefined : { selector: requested as McpDescriptionSelector });
+  // A recognized identity still yields to an explicit selector.
+  if (requested === undefined || resolution.status !== 'resolved') {
+    rejectUnsupportedReleaseCandidate(input.$schema, format);
+  }
   if (resolution.status !== 'resolved') throw new McpDescriptionSelectionError(resolution.diagnostics);
 
   let selector = resolution.selector;
@@ -100,9 +126,6 @@ export function resolveMcpDescriptionSelection(document: unknown, requested?: st
   };
 }
 
-export function resolveOutputSelection(version: string = DEFAULT_OUTPUT_VERSION, requested?: string): McpDescriptionSelection {
-  if (!CLI_OUTPUT_FORMATS.some((format) => format === version)) {
-    return selectionError('unsupported-output-format', `Unsupported MCP Description output version: ${version}`, ['mcpdesc']);
-  }
+export function resolveOutputSelection(version: string = OUTPUT_VERSION, requested?: string): McpDescriptionSelection {
   return resolveMcpDescriptionSelection({ mcpdesc: version }, requested);
 }

@@ -5,28 +5,28 @@ The `mcpcontract` CLI exports the observed surface of live MCP servers as MCP De
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Status: pre-release](https://img.shields.io/badge/status-2.4.0--rc.3-orange.svg)](CHANGELOG.md)
 [![Node.js: >=22.x](https://img.shields.io/badge/Node.js-%3E%3D22.x-brightgreen.svg)](https://nodejs.org/)
-[![mcpdesc](https://img.shields.io/badge/mcpdesc-0.9.0-blue.svg)](https://mcpdesc.org)
+[![mcpdesc](https://img.shields.io/badge/mcpdesc-0.9.1-blue.svg)](https://mcpdesc.org)
 
 - **Getting Started:** follow the [Quick Start](#-quick-start)
 - **Command Reference:** browse [all commands](docs/users/reference/commands/README.md)
 - **AI Assistants:** run `mcpcontract agents` or `mcpcontract agents --command <name>`
 - **MCP Description:** read [mcpdesc.org](https://mcpdesc.org/format/)
 
-This CLI generates stable **MCP Description 0.9.0** dumps by default and
-migrates to **0.9.0** by default. Input rules follow explicit selectors, authored schema
+This CLI generates **MCP Description 0.9.1** dumps. Input rules follow explicit selectors, authored schema
 identities, then maintained defaults. See [Versions and Selectors](docs/versions-and-selectors.md).
 
 ## MCP Description compatibility
 
-New dumps emit MCP Description `0.9.0` by default, and `migrate` targets `0.9.0`.
-The CLI also supports maintained `0.8.0` input and explicit `0.8.0` output.
+Dumps use MCP Description `0.9.1`, currently a release candidate. `migrate`
+upgrades one format per run: `0.8.0` to `0.9.0`, or `0.9.0` to `0.9.1`.
+The other document commands accept `0.8.0`, `0.9.0`, and `0.9.1` input.
 Format versions, server versions, MCP protocol revisions, CLI versions, and selectors
 are separate concepts.
 
 | Channel | Package | MCP Description support |
 | --- | --- | --- |
-| Stable | `latest`, currently `2.2.1` | 0.9.0 and 0.8.0 |
-| Preview | `next`, this checkout | See this package's `--help` |
+| Stable | `latest`, currently `2.2.1` | 0.9.0 dumps; 0.9.0 and 0.8.0 input |
+| Preview | `next`, this checkout | 0.9.1 dumps; 0.9.1, 0.9.0, and 0.8.0 input |
 | Historical bridge | `2.0.5` | 0.7.0 to 0.8.0 guidance and conversion workflow |
 | Historical format | `1.2.4` | 0.7.0 processing |
 
@@ -108,7 +108,7 @@ to record diagnostics from an authenticated collection attempt.
 - [`document`](docs/users/reference/commands/document.md) renders Markdown or HTML.
 - [`project`](docs/users/reference/commands/project.md) exports effective or native protocol views.
 - [`normalize`](docs/users/reference/commands/normalize.md) changes serialization without changing values.
-- [`migrate`](docs/users/reference/commands/migrate.md) upgrades supported documents to maintained 0.9.0 rules.
+- [`migrate`](docs/users/reference/commands/migrate.md) upgrades a document to the next format version.
 - [`convert`](docs/users/reference/commands/convert.md) provides historical conversion guidance only.
 
 ## Rules and automation
