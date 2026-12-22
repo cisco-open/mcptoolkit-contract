@@ -17,7 +17,7 @@ Quick reference for AI agents and developers extending this CLI tool.
 - Use `git` for branch, merge, tag, and push operations. Do not use the GitHub
   CLI (`gh`) to mutate repository or release state.
 - Before creating a release commit, verify `git config user.email` is
-  `stsfartz@cisco.com`. Release commits must use that identity and include the
+  `steve@mcpdesc.org`. Release commits must use that identity and include the
   DCO sign-off produced by `git commit -s`.
 - Create release merge commits locally with `git merge --no-ff`, then push them
   with `git`. Do not use a GitHub-generated merge commit, because it may select

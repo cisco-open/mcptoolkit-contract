@@ -43,6 +43,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Updated dependency resolutions to address npm audit findings in `cross-spawn`, `semver`, `glob`, and `minimatch`.
+
+### Changed
+
+- Updated Jest and its development dependencies to remove deprecated `glob` and `inflight` packages.
+
 ## [2.4.0-rc.2] - 2026-12-21
 
 ### Added
