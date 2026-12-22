@@ -5,7 +5,7 @@ triaging issues, reviewing pull requests, and shipping releases.
 
 | Maintainer | GitHub | Area |
 |---|---|---|
-| Stève Sfartz | [@stsfartz](https://github.com/stsfartz) | Lead maintainer |
+| Stève Sfartz | [@ObjectIsAdvantag](https://github.com/objectisadvantag) | Lead Maintainer |
 
 ## Becoming a maintainer
 

@@ -1,8 +1,6 @@
 import type { Command } from 'commander';
 import { extractCommandReference, type CommandReferenceOption } from './command-reference.js';
 
-export type DumpReferenceStatus = 'stable' | 'preview';
-
 export interface DumpReferenceExample {
   title: string;
   command: string;
@@ -19,8 +17,6 @@ export const DUMP_AUTHENTICATION_GUIDE = {
 export interface DumpReference {
   name: 'dump';
   description: string;
-  status: DumpReferenceStatus;
-  packageVersion: string;
   usage: string;
   synopsis: string;
   modes: {
@@ -49,15 +45,12 @@ export interface DumpReference {
   related: string[];
 }
 
-export function buildDumpReference(command: Command, packageVersion: string): DumpReference {
+export function buildDumpReference(command: Command): DumpReference {
   const extracted = extractCommandReference(command);
-  const status: DumpReferenceStatus = packageVersion.includes('-') ? 'preview' : 'stable';
 
   return {
     name: 'dump',
     description: extracted.description,
-    status,
-    packageVersion,
     usage: extracted.usage,
     synopsis: 'mcpcontract dump [options]',
     modes: [
@@ -192,8 +185,6 @@ export function renderDumpMarkdown(reference: DumpReference): string {
   lines.push('# `dump`');
   lines.push('');
   lines.push(`${reference.description}.`);
-  lines.push('');
-  lines.push('Status: **' + reference.status + '** · CLI package: `' + reference.packageVersion + '`');
   lines.push('');
   lines.push('```bash');
   lines.push(reference.synopsis);

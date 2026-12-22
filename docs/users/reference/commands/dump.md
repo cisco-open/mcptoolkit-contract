@@ -2,8 +2,6 @@
 
 Export the observed surface of a live MCP server as an MCP Description.
 
-Status: **preview** · CLI package: `2.4.0-rc.2`
-
 ```bash
 mcpcontract dump [options]
 ```
@@ -179,7 +177,3 @@ mcpcontract validate dump.json --schema mcpdesc
 - `mcpcontract migrate`
 
 For focused agent guidance: `mcpcontract agents --command dump`.
-
-## Stable and preview versions
-
-The generated status above describes this package build. Stable and preview pages must be rebuilt from the corresponding release tag; do not treat a moving `main` checkout as a durable stable reference.

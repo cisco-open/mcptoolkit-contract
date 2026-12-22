@@ -2,6 +2,8 @@
 
 The command pages describe purpose, examples, output behavior, and automation concerns. `mcpcontract <command> --help` remains the authoritative syntax for the installed release, and `mcpcontract agents --command <name>` provides a focused guide for coding assistants.
 
+These pages describe the Git revision being viewed. For a released CLI, select its corresponding [release tag](https://github.com/cisco-open/mcptoolkit-contract/tags); use `mcpcontract --version` to check the installed version. The `main` branch can describe unreleased or preview behavior.
+
 ## Inspect and capture
 
 - [`dump`](dump.md) - export the observed surface of a live MCP server as an MCP Description

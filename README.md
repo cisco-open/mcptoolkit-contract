@@ -3,7 +3,7 @@
 The `mcpcontract` CLI exports the observed surface of live MCP servers as MCP Description documents, and lets you create changelogs, detect breaking changes, and generate documentation.
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Status: pre-release](https://img.shields.io/badge/status-2.4.0--rc.2-orange.svg)](CHANGELOG.md)
+[![Status: pre-release](https://img.shields.io/badge/status-2.4.0--rc.3-orange.svg)](CHANGELOG.md)
 [![Node.js: >=22.x](https://img.shields.io/badge/Node.js-%3E%3D22.x-brightgreen.svg)](https://nodejs.org/)
 [![mcpdesc](https://img.shields.io/badge/mcpdesc-0.9.0-blue.svg)](https://mcpdesc.org)
 
