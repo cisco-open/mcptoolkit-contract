@@ -92,6 +92,6 @@ describe('normalize command', () => {
 
     expect(result.status).toBe(2);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('supported selector');
+    expect(result.stderr).toContain('MCP Description 0.9.0-rc.1 is not supported by this CLI');
   });
 });

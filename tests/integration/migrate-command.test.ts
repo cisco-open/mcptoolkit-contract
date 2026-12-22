@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { defaultSpecifications, specificationProvenance } from '@mcpdesc/validator';
 
 jest.setTimeout(60_000);
 
@@ -30,10 +31,9 @@ describe('migrate command', () => {
     if (directory) await rm(directory, { recursive: true, force: true });
   });
 
-  it('describes the maintained destination and ordering choices in help', () => {
-    const help = execFileSync(process.execPath, ['build/index.js', 'migrate', '--help'], { encoding: 'utf-8' });
-    expect(help).toContain('Upgrade MCP Description documents to the maintained target (0.9.0)');
-    expect(help).toContain('Pin destination rules (default: 0.9.0)');
+  it('describes the next-step upgrade and ordering choices in help', () => {
+    const help = execFileSync(process.execPath, ['build/index.js', 'migrate', '--help'], { encoding: 'utf-8' }).replace(/\s+/g, ' ');
+    expect(help).toContain('Upgrade an MCP Description to the next format version (0.8.0 to 0.9.0, 0.9.0 to 0.9.1)');
     expect(help).not.toContain('source rules are resolved independently');
     for (const option of ['--output', '--format', '--key-order', '--compact', '--quiet']) {
       expect(help.indexOf(option)).toBeGreaterThan(-1);
@@ -164,15 +164,42 @@ describe('migrate command', () => {
     });
   });
 
+  it('upgrades 0.9.0 to 0.9.1 with library default rules, preserving list presence', async () => {
+    const source = {
+      $schema: 'https://mcpdesc.org/schema/mcp-description/0.9.0.json',
+      mcpdesc: '0.9.0', info: { name: 'next', version: '1.0.0' }, protocolVersions: ['2026-07-28'],
+      tools: [{ name: 'lookup', inputSchema: { type: 'object' } }],
+    };
+    await writeFile(input, JSON.stringify(source));
+    const report = join(directory!, 'report.json');
+    const result = spawnSync(process.execPath, ['build/index.js', 'migrate', input, '--report', report], { encoding: 'utf-8' });
+    expect(result.status).toBe(0);
+    const { selector } = defaultSpecifications['0.9.1']!;
+    expect(JSON.parse(result.stdout)).toEqual({
+      ...source, mcpdesc: '0.9.1', $schema: specificationProvenance[selector].schemaUri,
+    });
+    expect(result.stderr).toContain('complete for the surface the document describes');
+    expect(JSON.parse(await readFile(report, 'utf-8'))).toMatchObject({
+      from: '0.9.0', to: '0.9.1', selector, selectionSource: 'default', status: 'converted',
+    });
+  });
+
+  it('takes one step per run and points to the next one', async () => {
+    await writeFile(input, JSON.stringify({ mcpdesc: '0.8.0', info: { name: 'step', version: '1.0.0' }, protocolVersions: ['2026-07-28'] }));
+    const result = spawnSync(process.execPath, ['build/index.js', 'migrate', input], { encoding: 'utf-8' });
+    expect(JSON.parse(result.stdout).mcpdesc).toBe('0.9.0');
+    expect(result.stderr).toContain('Run migrate on the 0.9.0 result to upgrade it to 0.9.1');
+  });
+
   it('validates already-current input and reports unchanged with an empty patch', async () => {
-    await writeFile(input, JSON.stringify({ mcpdesc: '0.9.0', info: { name: 'rc', version: '1.0.0' }, protocolVersions: ['2026-07-28'] }));
+    await writeFile(input, JSON.stringify({ mcpdesc: '0.9.1', info: { name: 'rc', version: '1.0.0' }, protocolVersions: ['2026-07-28'] }));
     const report = join(directory!, 'report.json');
     const patch = join(directory!, 'patch.json');
     const result = spawnSync(process.execPath, ['build/index.js', 'migrate', input, '--report', report, '--patch', patch, '--quiet'], { encoding: 'utf-8' });
     expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout).mcpdesc).toBe('0.9.0');
+    expect(JSON.parse(result.stdout).mcpdesc).toBe('0.9.1');
     expect(JSON.parse(await readFile(report, 'utf-8'))).toMatchObject({
-      from: '0.9.0', to: '0.9.0', selector: '0.9.0', status: 'unchanged', steps: [],
+      from: '0.9.1', to: '0.9.1', selector: defaultSpecifications['0.9.1']!.selector, status: 'unchanged', steps: [],
     });
     expect(JSON.parse(await readFile(patch, 'utf-8'))).toEqual([]);
   });
@@ -182,10 +209,10 @@ describe('migrate command', () => {
       mcpdesc: '0.9.0', $schema: 'https://mcpdesc.org/schema/mcp-description/0.9.0-rc.1.json',
       info: { name: 'rc', version: '1.0.0' }, protocolVersions: ['2026-07-28'],
     }));
-    const result = spawnSync(process.execPath, ['build/index.js', 'migrate', input, '--selector', '0.9.0'], { encoding: 'utf-8' });
+    const result = spawnSync(process.execPath, ['build/index.js', 'migrate', input], { encoding: 'utf-8' });
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('supported selector');
+    expect(result.stderr).toContain('MCP Description 0.9.0-rc.1 is not supported by this CLI');
   });
 
   it('rejects invalid current documents, inappropriate fixes and unsupported destination selectors', async () => {
@@ -206,7 +233,7 @@ describe('migrate command', () => {
     expect(withFix.status).toBe(2);
     expect(withFix.stderr).toContain('Fixes apply only to the 0.8.0 to 0.9.0 migration step');
     expect(withFix.stdout).toBe('');
-    for (const selector of ['0.8.0', '0.9.0-rc.1', '0.9.0-rc.3']) {
+    for (const selector of ['0.8.0', '0.9.0', '0.9.0-rc.1', '0.9.0-rc.3']) {
       const selected = spawnSync(process.execPath, ['build/index.js', 'migrate', input, '--selector', selector], { encoding: 'utf-8' });
       expect(selected.status).toBe(2);
       expect(selected.stdout).toBe('');

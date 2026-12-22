@@ -15,7 +15,7 @@ import { dirname } from 'path';
 import { Differ } from '../lib/differ.js';
 import { RulesEngine } from '../lib/rules-engine.js';
 import { Renderer } from '../lib/renderer.js';
-import { parseAsContractDump, isMcpDescDocument } from '../lib/mcpdesc-converter.js';
+import { parseAsContractDump, isMcpDescDocument, undeclaredLists } from '../lib/mcpdesc-converter.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -197,6 +197,9 @@ EXAMPLES:
     }
     try {
       fromData = parseAsContractDump(fromData, protocolVersion, selector);
+      for (const list of undeclaredLists(fromData, toData)) {
+        console.error(`[WARN] ${toFile} does not declare ${list}; reporting them as removed, but 0.9.1 omission means unknown`);
+      }
       toData = parseAsContractDump(toData, protocolVersion, selector);
     } catch (error) {
       console.error(`Error: ${(error as Error).message}`);

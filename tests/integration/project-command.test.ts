@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
@@ -132,13 +132,12 @@ describe('project command', () => {
       const result = spawnSync(process.execPath, ['build/index.js', ...command], { encoding: 'utf-8' });
       expect({ command: command[0], status: result.status, stderr: result.stderr }).toMatchObject({ status: 0 });
     }
-    const migration = spawnSync(process.execPath, ['build/index.js', 'migrate', input], { encoding: 'utf-8' });
-    expect(migration.status).not.toBe(0);
-    expect(migration.stdout).toBe('');
-    expect(migration.stderr).toContain('No supported migration path');
-    const dump = spawnSync(process.execPath, ['build/index.js', 'dump', '--to-version', '0.9.1'], { encoding: 'utf-8' });
+    const migration = spawnSync(process.execPath, ['build/index.js', 'migrate', input, '--quiet'], { encoding: 'utf-8' });
+    expect(migration.status).toBe(0);
+    expect(JSON.parse(migration.stdout)).toEqual(JSON.parse(await readFile(input, 'utf-8')));
+    const dump = spawnSync(process.execPath, ['build/index.js', 'dump', '--to-version', '0.9.0'], { encoding: 'utf-8' });
     expect(dump.status).not.toBe(0);
-    expect(dump.stderr).toContain('Unsupported MCP Description output version: 0.9.1');
+    expect(dump.stderr).toContain("unknown option '--to-version'");
   }, 20_000);
 
   it('compares schema-less preview and stable inputs without changing their identities', async () => {
@@ -153,6 +152,22 @@ describe('project command', () => {
     const normalized = JSON.parse(execFileSync(process.execPath, ['build/index.js', 'normalize', input], { encoding: 'utf-8' }));
     expect(normalized.mcpdesc).toBe('0.9.1');
     expect(normalized).not.toHaveProperty('$schema');
+  }, 20_000);
+
+  it('warns when a populated list becomes undeclared but not when it is empty', async () => {
+    const { $schema, tools, ...document } = draftDocument;
+    const target = join(directory, 'target.json');
+    await writeFile(input, JSON.stringify({ ...document, mcpdesc: '0.9.1', tools }));
+    for (const [change, warns] of [[{}, true], [{ tools: [] }, false]] as const) {
+      await writeFile(target, JSON.stringify({ ...document, mcpdesc: '0.9.1', ...change }));
+      for (const command of ['diff', 'compare']) {
+        const result = spawnSync(process.execPath, [
+          'build/index.js', command, '--from', input, '--to', target, '--protocol-version', '2026-07-28', '--quiet',
+        ], { encoding: 'utf-8' });
+        expect(result.stderr.includes('does not declare tools')).toBe(warns);
+        if (command === 'diff') expect(JSON.parse(result.stdout).statistics.tools.removed).toBeGreaterThan(0);
+      }
+    }
   }, 20_000);
 
   it('processes stable inputs across document commands without migration', async () => {

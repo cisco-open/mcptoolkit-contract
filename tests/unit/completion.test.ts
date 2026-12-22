@@ -8,6 +8,7 @@
 
 import { execFileSync, execSync } from 'child_process';
 import { describe, it, expect } from '@jest/globals';
+import { defaultSpecifications } from '@mcpdesc/validator';
 
 describe('Bash Completion', () => {
   it.each(['bash', 'zsh', 'fish'])('offers supported selectors and output versions in %s', (shell) => {
@@ -22,7 +23,8 @@ describe('Bash Completion', () => {
       ? '__fish_seen_subcommand_from normalize" -l selector'
       : shell === 'zsh' ? '--selector[MCP Description selector]' : '--selector --format --key-order');
     expect(script).not.toContain('0.9.0-draft.3');
-    expect(script).toContain(shell === 'fish' ? '-l to-version' : '--to-version');
+    if (shell === 'fish') expect(script).not.toContain('__fish_seen_subcommand_from dump" -l to-version');
+    expect(script).toContain(shell === 'fish' ? '-l omit-schema' : '--omit-schema');
     expect(script).toContain(shell === 'fish' ? '-l report-capture' : '--report-capture');
     expect(script).toContain(shell === 'fish' ? '-l protocol-wire-report' : '--protocol-wire-report');
   });
@@ -50,9 +52,9 @@ describe('Bash Completion', () => {
 
   it('completes migration ordering and destination choices in bash', () => {
     const script = generateCompletion();
-    const complete = (option: string) => execFileSync('bash', ['-s'], {
+    const complete = (option: string, command = 'migrate') => execFileSync('bash', ['-s'], {
       input: `${script}
-COMP_WORDS=(mcpcontract migrate ${option} "")
+COMP_WORDS=(mcpcontract ${command} ${option} "")
 COMP_CWORD=3
 _mcpcontract_completion
 printf '%s\\n' "\${COMPREPLY[@]}"
@@ -61,7 +63,9 @@ printf '%s\\n' "\${COMPREPLY[@]}"
     }).trim().split('\n');
     expect(complete('--key-order')).toEqual(['document', 'preserve', 'sorted']);
     expect(complete('--to-version')).toEqual(['']);
-    expect(complete('--selector')).toEqual(['0.9.0']);
+    expect(complete('--to-version', 'dump')).toEqual(['']);
+    expect(complete('--selector')).toEqual(['0.9.0', defaultSpecifications['0.9.1']!.selector]);
+    expect(complete('--selector', 'dump')).toEqual([defaultSpecifications['0.9.1']!.selector]);
   });
 
   it('should generate bash completion script', () => {

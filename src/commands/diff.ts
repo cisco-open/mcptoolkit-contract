@@ -10,7 +10,7 @@ import { Command } from 'commander';
 import * as fs from 'fs';
 import { parseMcpDescriptionInput } from '../lib/mcpdesc-io.js';
 import { Differ } from '../lib/differ.js';
-import { parseAsContractDump, isMcpDescDocument } from '../lib/mcpdesc-converter.js';
+import { parseAsContractDump, isMcpDescDocument, undeclaredLists } from '../lib/mcpdesc-converter.js';
 
 export const diffCommand = new Command('diff')
   .description('Generate a structural diff between two MCP descriptions')
@@ -105,6 +105,9 @@ EXAMPLES:
         }
       }
       fromData = parseAsContractDump(fromData, protocolVersion, selector);
+      for (const list of undeclaredLists(fromData, toData)) {
+        console.error(`[WARN] ${toFile} does not declare ${list}; reporting them as removed, but 0.9.1 omission means unknown`);
+      }
       toData = parseAsContractDump(toData, protocolVersion, selector);
 
       // Create differ and compare

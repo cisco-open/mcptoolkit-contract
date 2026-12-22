@@ -1,7 +1,7 @@
 # Versions and Selectors: CLI Policy & Design
 
 Status: this document describes the policy in this checkout, including
-unreleased 0.9.1 preview support. Historical CLI releases retain their
+0.9.1 release-candidate output. Historical CLI releases retain their
 documented behavior.
 
 For the user-facing summary, see [Versions and Selectors](../../versions-and-selectors.md).
@@ -109,17 +109,29 @@ reported to users as if they supplied `--selector` themselves.
 | `split` | Select subsets using resolved rules; use the same selection for output validation and preserve format and authored schema identity. |
 | `diff` | Resolve each input independently. An explicit selector applies to both and must be compatible with both. |
 | `compare` | Apply the same input policy as `diff`; compatibility analysis rules are a separate choice. |
-| `dump` | Create a document in the default or requested output format; use that format's maintained default unless explicitly pinned. |
+| `dump` | Create a document in the CLI's single output format, using that format's maintained default unless explicitly pinned. |
 | `convert` | Display historical CLI guidance only. Do not read inputs or write converted files. |
-| `migrate` | Resolve source rules independently. The maintained migration target chooses its default rules; `--selector` pins destination rules, not source rules. |
+| `migrate` | Upgrade to the next format. Resolve source rules independently; `--selector` pins destination rules, not source rules. |
 | `breaking`, `changelog` | Consume their own diff/analysis artifacts, not mcpdesc selector inputs. |
 | `rules` | Browse the CLI compatibility catalog, not the specification validation-rule catalog. |
 | `completion`, `agents` | Describe the CLI; no input document resolution. |
 
-`dump` uses `--to-version` to choose output format `0.9.0` (default) or
-`0.8.0`. It does not emit preview `0.9.1`: observed surface capture does not
-establish the completeness asserted by a present non-empty root list.
-`migrate` targets the maintained migration version, currently `0.9.0`.
+`dump` writes one format, `0.9.1`, and one exact schema per CLI release. It has
+no `--to-version`; users needing another format pin a CLI release. `$schema` is
+written by default because it states exactly which rules produced the document;
+`--omit-schema` leaves it out. Release candidate documents are not meant to
+last: a `$schema` naming an unsupported candidate fails with a message that
+names it and says how to update the document. Never fall back silently.
+
+In `0.9.1`, a present root list is complete for the surface the document
+describes. An observation is a valid context for that assertion: a dump is
+complete for the surface observed at capture time and does not claim to match
+other contexts or later runtime behavior. `dump` therefore writes a list,
+including `[]`, only when the server answered the listing. It omits a list the
+server does not advertise or implement, and fails on any other listing error.
+Tools that the MCP SDK excludes as invalid are outside the observed surface.
+
+`migrate` takes one step per run: `0.8.0` to `0.9.0`, or `0.9.0` to `0.9.1`.
 It does not accept `--to-version`. `--selector` pins destination rules;
 it does not change the format choice. Do not confuse JSON/YAML serialization
 options with an mcpdesc format version.
@@ -133,29 +145,25 @@ and changed declarations. Select the same MCP revision for meaningful comparison
 
 ## Default Output and Conversion
 
-The default dump output format and migration destination are stable `0.9.0`.
-Use `--to-version 0.8.0` to explicitly emit the previous stable format. The
-dependency's default for a format is not a choice of default output format
-across formats.
-
-The `0.9.0` output format uses the final `0.9.0` selector by default. The CLI
-adopts the stable selector and schema identity with `@mcpdesc/core` 0.13.0 and
-`@mcpdesc/validator` 0.14.0. Changing the maintained migration destination
-requires an explicit CLI policy decision and reviewed conversion path.
+The dump output format is `0.9.1`. Its rules and `$schema` come from the
+installed libraries' default selector; never hard-code a release-candidate
+selector or schema URI in source, tests, or guidance. The dependency's default
+for a format is not a choice of output format across formats. Changing the
+output format or adding a migration step requires an explicit CLI policy
+decision and a reviewed conversion path.
 
 Migration is an explicit reviewed operation, not a side effect of processing.
-Support reviewed `0.8.0 -> 0.9.0` migration, source/result checks,
+Support the reviewed `0.8.0 -> 0.9.0` and `0.9.0 -> 0.9.1` steps, source/result checks,
 conversion blockers, explicit fixes, reports, and original-input patches.
 Redirect `0.7.0` to CLI 2.0.5's `convert` for the bridge to 0.8.0; CLI 1.2.4
 is only for historical processing and does not emit 0.8.0. Do not invent conversions
 between draft/RC snapshots solely because they share `mcpdesc: "0.9.0"`.
 
-A `0.9.0` source is validated under independently resolved source and
+A `0.9.1` source is validated under independently resolved source and
 destination rules and reported unchanged. Selecting rules does not itself
 authorize a downgrade, preview-snapshot conversion, or rewrite.
-In particular, `0.9.1` is not downgraded or migrated by this CLI. Filtered
-`0.9.1` split output is a subset and must be reviewed in its intended context
-before it is interpreted as a complete server description.
+The `0.9.0 -> 0.9.1` step preserves list presence and tells the user to review
+present lists. Filtered `0.9.1` split output describes only the selected tools.
 
 ## Output Identity and Reporting
 

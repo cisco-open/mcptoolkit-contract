@@ -14,7 +14,7 @@ import { formatMcpDescriptionDiagnostic } from '../lib/mcpdesc-diagnostics.js';
 import { parseDocumentSource } from '../lib/mcpdesc-io.js';
 import { isMcpDescDocument } from '../lib/mcpdesc-converter.js';
 import { migrateMcpDescription } from '../lib/mcpdesc-migration.js';
-import { DEFAULT_MIGRATION_VERSION, resolveOutputSelection } from '../lib/mcpdesc-target.js';
+import { MIGRATION_STEPS } from '../lib/mcpdesc-target.js';
 
 interface MigrateOptions {
   selector?: string;
@@ -42,17 +42,17 @@ function isConversionFix(value: unknown): value is McpDescriptionConversionFix {
 
 export function migrateCommand(): Command {
   const cmd = new Command('migrate');
-  const defaultSelector = resolveOutputSelection(DEFAULT_MIGRATION_VERSION).selector;
+  const steps = [...MIGRATION_STEPS].map(([from, to]) => `${from} to ${to}`).join(', ');
 
   cmd
-    .description(`Upgrade MCP Description documents to the maintained target (${DEFAULT_MIGRATION_VERSION})`)
+    .description(`Upgrade an MCP Description to the next format version (${steps})`)
     .argument('<input>', 'Input MCP Description file (JSON or YAML)')
     .option('-o, --output <path>', 'Converted document output path (default: stdout)')
     .option('-f, --format <format>', 'Document output serialization: json or yaml')
     .option('--key-order <order>', 'Key order: preserve, document, or sorted', 'preserve')
     .option('--compact', 'Compact JSON document output', false)
     .option('-q, --quiet', 'Suppress status messages', false)
-    .option('--selector <selector>', `Pin destination rules (default: ${defaultSelector})`)
+    .option('--selector <selector>', 'Pin destination rules (default: maintained rules of the next format)')
     .option('--fixes <file>', 'JSON/YAML object with a top-level "fixes" array of requested conversion fixes')
     .option('--report <path>', 'Write conversion status and diagnostics as JSON')
     .option('--patch <path>', 'Write the generated RFC 6902 JSON Patch as JSON')
@@ -73,8 +73,6 @@ async function parseSource(content: string, description: string): Promise<unknow
 }
 
 async function runMigrate(input: string, options: MigrateOptions): Promise<void> {
-  const toVersion = DEFAULT_MIGRATION_VERSION;
-  resolveOutputSelection(toVersion, options.selector);
   if (options.format && options.format !== 'json' && options.format !== 'yaml') {
     throw new Error('--format must be json or yaml');
   }
@@ -117,7 +115,7 @@ async function runMigrate(input: string, options: MigrateOptions): Promise<void>
   });
   const report = {
     from: (source as Record<string, unknown>).mcpdesc,
-    to: toVersion,
+    to: conversion.to,
     selector: conversion.selector,
     selectionSource: conversion.selectionSource,
     sourceSelector: conversion.sourceSelector,
@@ -163,5 +161,12 @@ async function runMigrate(input: string, options: MigrateOptions): Promise<void>
     if (options.output) console.error(`Converted document written to ${options.output}`);
     if (options.report) console.error(`Conversion report written to ${options.report}`);
     if (options.patch) console.error(`Conversion patch written to ${options.patch}`);
+    if (conversion.status === 'unchanged') {
+      console.error(`Already MCP Description ${conversion.to}; no migration needed`);
+    } else if (conversion.to === '0.9.1') {
+      console.error('Review the result: in 0.9.1, a present tools, resources, resourceTemplates, or prompts list is complete for the surface the document describes');
+    }
+    const next = MIGRATION_STEPS.get(conversion.to);
+    if (next) console.error(`Run migrate on the ${conversion.to} result to upgrade it to ${next}`);
   }
 }

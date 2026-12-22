@@ -110,7 +110,8 @@ export function buildDumpReference(command: Command): DumpReference {
       report: ['JSON, YAML, or Markdown is selected by the file extension.', 'The report is written on success and failure.'],
       reportCapture: ['Requires --report.', 'Includes SDK-parsed server information and declarations before conversion and may expose sensitive metadata.'],
       protocolWireReport: ['Writes opted-in JSON-RPC messages to a separate file.', 'It excludes HTTP headers, HTTP/SSE framing, OAuth exchanges, and transport-parser-rejected messages.'],
-      toVersion: ['0.9.0 is the stable default.', '0.8.0 emits the previous stable format.'],
+      selector: ['Omit it to use the default rules of the installed CLI release.'],
+      omitSchema: ['By default, $schema identifies the exact schema this CLI release writes.', 'Without $schema, readers apply their own default rules for the declared mcpdesc format.'],
       quiet: ['Suppresses progress messages.', 'Does not suppress errors or the requested artifact.'],
       verbose: ['Adds detailed connection diagnostics.', 'May reveal server names or endpoint details; review stderr before sharing.'],
     },
@@ -160,7 +161,7 @@ export function renderDumpTerminal(reference: DumpReference): string {
 
   const groups: { title: string; attributes: string[] }[] = [
     { title: 'CONNECTION', attributes: ['wizard', 'config', 'mcpServer', 'serverName', 'transport', 'url', 'header', 'command', 'args', 'env'] },
-    { title: 'OUTPUT', attributes: ['output', 'format', 'toVersion', 'selector', 'compact', 'info', 'report', 'reportCapture', 'protocolWireReport', 'quiet', 'verbose'] },
+    { title: 'OUTPUT', attributes: ['output', 'format', 'selector', 'omitSchema', 'compact', 'info', 'report', 'reportCapture', 'protocolWireReport', 'quiet', 'verbose'] },
     { title: 'PROTOCOL AND AUTHENTICATION', attributes: ['protocol', 'auth', 'oauthScope', 'oauthResource', 'oauthCallbackPort', 'oauthCallbackUrl', 'oauthClientId', 'oauthClientSecret', 'oauthClientSecretFile'] },
     { title: 'DIAGNOSTICS', attributes: ['skipCorsCheck', 'corsOrigin', 'pageSize', 'ping'] },
   ];
@@ -193,6 +194,8 @@ export function renderDumpMarkdown(reference: DumpReference): string {
   lines.push('## When to use');
   lines.push('');
   lines.push('Use `dump` to export the observed surface of a live MCP server as an MCP Description for validation, documentation, migration, or version comparison. The observation records MCP primitives (Tools, Resources, Resource Templates, and Prompts), server metadata, and represented protocol capabilities available in the selected connection and runtime context; it may be partial rather than the server\'s complete durable surface.');
+  lines.push('');
+  lines.push('The output is always MCP Description 0.9.1. A present list is complete for the surface observed at capture time; it says nothing about other contexts or later drift. `[]` means the server returned an empty list. An omitted list means the server does not advertise or implement it, so nothing is asserted.');
   lines.push('');
   lines.push('## Connection modes');
   for (const mode of reference.modes) {

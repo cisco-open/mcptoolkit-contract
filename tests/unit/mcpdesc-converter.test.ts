@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, jest } from '@jest/globals';
-import { validateMcpDescription } from '@mcpdesc/validator';
+import { defaultSpecifications, specificationProvenance, validateMcpDescription } from '@mcpdesc/validator';
 import {
   contractDumpToMcpDescription,
   mcpDescriptionToContractDump,
@@ -20,6 +20,8 @@ import {
 import type { ContractDump } from '../../src/lib/types.js';
 
 // Minimal valid dump for conversion tests
+const outputSelector = defaultSpecifications['0.9.1']!.selector;
+const outputSchema = specificationProvenance[outputSelector].schemaUri;
 function minimalDump(overrides: Partial<ContractDump> = {}): ContractDump {
   return {
     version: '0.3.8',
@@ -71,14 +73,14 @@ describe('mcpdesc-converter', () => {
   });
 
   describe('contractDumpToMcpDescription', () => {
-    it('emits a stable observed protocol view without vendor metadata', () => {
+    it('emits an observed protocol view without vendor metadata', () => {
       const dump = minimalDump();
       dump.serverInfo.instructions = 'Use tool_a for test operations.';
       const doc = contractDumpToMcpDescription(dump);
 
       expect(doc).toMatchObject({
-        $schema: 'https://mcpdesc.org/schema/mcp-description/0.9.0.json',
-        mcpdesc: '0.9.0',
+        $schema: outputSchema,
+        mcpdesc: '0.9.1',
         protocolVersions: ['2025-06-18'],
         instructions: 'Use tool_a for test operations.',
         capabilities: [{ tools: {} }],
@@ -89,7 +91,7 @@ describe('mcpdesc-converter', () => {
       const validation = validateMcpDescription(doc);
       expect(validation.diagnostics).toEqual([]);
       expect(validation.valid).toBe(true);
-      expect(validation.selector).toBe('0.9.0');
+      expect(validation.selector).toBe(outputSelector);
       expect(validation.defaulted).toBe(true);
     });
 
@@ -115,27 +117,28 @@ describe('mcpdesc-converter', () => {
       ]);
     });
 
-    it('emits stable 0.9.0 by default and rejects retired selectors', () => {
-      const doc = contractDumpToMcpDescription(minimalDump(), { toVersion: '0.9.0' });
-      expect(doc).toMatchObject({
-        $schema: 'https://mcpdesc.org/schema/mcp-description/0.9.0.json',
-        mcpdesc: '0.9.0',
-      });
-      expect(validateMcpDescription(doc, { selector: '0.9.0' }).valid).toBe(true);
-      expect(() => contractDumpToMcpDescription(minimalDump(), {
-        toVersion: '0.9.0',
-        selector: '0.9.0-draft.4',
-      })).toThrow();
-      expect(contractDumpToMcpDescription(minimalDump()).mcpdesc).toBe('0.9.0');
-      expect(() => contractDumpToMcpDescription(minimalDump(), { toVersion: '0.9.1' }))
-        .toThrow('Unsupported MCP Description output version');
+    it('omits only $schema on request and rejects selectors of other formats', () => {
+      const { $schema, ...rest } = contractDumpToMcpDescription(minimalDump());
+      expect($schema).toBe(outputSchema);
+      const doc = contractDumpToMcpDescription(minimalDump(), { omitSchema: true });
+      expect(doc).not.toHaveProperty('$schema');
+      expect(doc).toEqual(rest);
+      for (const selector of ['0.9.0', '0.9.0-rc.3'] as const) {
+        expect(() => contractDumpToMcpDescription(minimalDump(), { selector })).toThrow();
+      }
     });
 
-    it('uses stable 0.9.0 for requested output and rejects retired selectors', () => {
-      const doc = contractDumpToMcpDescription(minimalDump(), { toVersion: '0.9.0' });
-      expect(doc.$schema).toBe('https://mcpdesc.org/schema/mcp-description/0.9.0.json');
+    it('writes [] only for a listing the server answered', () => {
+      const dump = minimalDump({ tools: [] });
+      dump.dumpDetails.dumpExecution.listings = {
+        tools: 'listed', resources: 'listed', resourceTemplates: 'not-implemented', prompts: 'not-advertised',
+      };
+      const doc = contractDumpToMcpDescription(dump);
+      expect(doc.tools).toEqual([]);
+      expect(doc.resources).toEqual([]);
+      expect(doc).not.toHaveProperty('resourceTemplates');
+      expect(doc).not.toHaveProperty('prompts');
       expect(validateMcpDescription(doc).valid).toBe(true);
-      expect(() => contractDumpToMcpDescription(minimalDump(), { selector: '0.9.0-rc.3' })).toThrow();
     });
 
     it('should not include root tags when dump has none', () => {

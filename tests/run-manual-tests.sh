@@ -74,9 +74,9 @@ node build/index.js project tests/fixtures/dumps/multi-protocol.mcpdesc.json \
 echo ""
 
 # Test 4: Selector precedence and output-version options (offline)
-echo "Test 4: Selector precedence and stable output options"
+echo "Test 4: Selector precedence and schema output options"
 echo "-----------------------------------------------------"
-node build/index.js dump --help | grep -q -- '--to-version'
+node build/index.js dump --help | grep -q -- '--omit-schema'
 node build/index.js convert --help | grep -q -- '--to-version'
 node build/index.js validate tests/fixtures/dumps/multi-protocol.mcpdesc.json --format json |
   node --input-type=module -e 'let text=""; for await (const chunk of process.stdin) text+=chunk; const result=JSON.parse(text); if (!result.valid || result.selector!=="0.9.0" || result.selectionSource!=="schema-derived") process.exit(1); console.log("Schema-derived stable 0.9.0 pin verified");'
@@ -243,13 +243,13 @@ eval "$(node build/index.js completion bash 2>/dev/null)"
 COMP_WORDS=(mcpcontract d)
 COMP_CWORD=1
 _mcpcontract_completion
-test ${#COMPREPLY[@]} -eq 3 || exit 1  # Should match: dump, document, diff
+test ${#COMPREPLY[@]} -eq 4 || exit 1  # Should match: dump, discover, document, diff
 
 # Test 2: All commands
 COMP_WORDS=(mcpcontract "")
 COMP_CWORD=1
 _mcpcontract_completion
-test ${#COMPREPLY[@]} -eq 12 || exit 1  # All 12 commands
+test ${#COMPREPLY[@]} -eq 16 || exit 1  # All 16 commands
 
 # Test 3: dump options (without -- prefix)
 COMP_WORDS=(mcpcontract dump "")
@@ -305,14 +305,14 @@ COMPLETION_TEST
 
 chmod +x /tmp/test-mcpcontract-completion.sh
 if bash /tmp/test-mcpcontract-completion.sh 2>/dev/null; then
-  echo "✓ Command completion working (mcpcontract d → dump, document, diff)"
-  echo "✓ All commands completion working (12 commands)"
+  echo "✓ Command completion working (mcpcontract d → dump, discover, document, diff)"
+  echo "✓ All commands completion working (16 commands)"
   echo "✓ dump options include --protocol"
   echo "✓ rules subcommand completion working (6 subcommands)"
   echo "✓ rules list options completion working (7 options without -- prefix)"
   echo "✓ Enum completion for --transport (3 values)"
   echo "✓ Enum completion for --format (3 values for dump)"
-  echo "✓ Enum completion for --schema (6 values)"
+  echo "✓ Enum completion for --schema (5 values)"
   echo "✓ Enum completion for --protocol (3 values)"
   echo "✓ Enum completion for --category (5 values)"
   echo "✓ Completion works without bash-completion package"

@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Bidirectional converter between the legacy internal ContractDump and mcpdesc.
- * New output defaults to stable MCP Description.
+ * Bidirectional converter between the internal ContractDump and mcpdesc.
  */
 
 import {
@@ -18,13 +17,14 @@ import {
 import type {
   ContractDump,
   DumpServerConfig,
+  PrimitiveList,
   RuntimeFindings,
   ClientCapabilities,
   Icon,
 } from './types.js';
 import { formatMcpDescriptionDiagnostic } from './mcpdesc-diagnostics.js';
 import {
-  DEFAULT_OUTPUT_VERSION,
+  OUTPUT_VERSION,
   resolveOutputSelection,
   resolveMcpDescriptionSelection,
 } from './mcpdesc-target.js';
@@ -192,9 +192,11 @@ const REPRESENTABLE_SERVER_CAPABILITIES = new Set([
   'tools',
 ]);
 
+const PRIMITIVE_LISTS: readonly PrimitiveList[] = ['tools', 'resources', 'resourceTemplates', 'prompts'];
+
 export interface ContractDumpConversionOptions {
   onUnsupportedServerCapabilities?: (capabilities: string[]) => void;
-  toVersion?: string;
+  omitSchema?: boolean;
   selector?: SupportedCoreSpecification;
 }
 
@@ -209,11 +211,10 @@ export function contractDumpToMcpDescription(
   dump: ContractDump,
   options: ContractDumpConversionOptions = {},
 ): McpDescDocument {
-  const version = options.toVersion ?? DEFAULT_OUTPUT_VERSION;
-  const selection = resolveOutputSelection(version, options.selector);
+  const selection = resolveOutputSelection(OUTPUT_VERSION, options.selector);
   const doc: McpDescDocument = {
-    $schema: selection.schemaUri,
-    mcpdesc: version,
+    ...(options.omitSchema ? {} : { $schema: selection.schemaUri }),
+    mcpdesc: OUTPUT_VERSION,
     info: buildInfo(dump),
     protocolVersions: [dump.serverInfo.protocolVersion],
     transports: buildTransports(dump.dumpDetails.mcpServerConfig),
@@ -240,18 +241,10 @@ export function contractDumpToMcpDescription(
     doc.capabilities = [representableCapabilities];
   }
 
-  // Capability arrays — only include non-empty ones
-  if (dump.tools && dump.tools.length > 0) {
-    doc.tools = dump.tools;
-  }
-  if (dump.resources && dump.resources.length > 0) {
-    doc.resources = dump.resources;
-  }
-  if (dump.resourceTemplates && dump.resourceTemplates.length > 0) {
-    doc.resourceTemplates = dump.resourceTemplates;
-  }
-  if (dump.prompts && dump.prompts.length > 0) {
-    doc.prompts = dump.prompts;
+  // [] asserts an empty list, so an empty list is written only when the server was asked and answered.
+  const listings = dump.dumpDetails.dumpExecution.listings;
+  for (const list of PRIMITIVE_LISTS) {
+    if (dump[list]?.length > 0 || listings?.[list] === 'listed') doc[list] = dump[list];
   }
 
   return doc;
@@ -330,6 +323,14 @@ function normalizeXCiscoMetadata(raw: Record<string, unknown> | undefined): { du
   if (v1.splitOperation) dump.splitOperation = v1.splitOperation;
 
   return { dump };
+}
+
+/**
+ * Lists populated in `from` that a 0.9.1 `to` leaves undeclared, which means unknown rather than empty.
+ */
+export function undeclaredLists(from: ContractDump, to: McpDescDocument): PrimitiveList[] {
+  if (to.mcpdesc !== '0.9.1') return [];
+  return PRIMITIVE_LISTS.filter((list) => from[list].length > 0 && to[list] === undefined);
 }
 
 /**

@@ -32,7 +32,7 @@ mcpcontract dump \
 
 Add `--verbose` to debug connection issues. The output is an
 [MCP Description](users/reference/schemas.md) of the server surface observed
-through this connection, using stable mcpdesc `0.9.0` by default. It records
+through this connection, in mcpdesc `0.9.1` format. It records
 observed primitives and server metadata; it may be partial and does not promise
 to describe every runtime context or the server's complete durable surface.
 

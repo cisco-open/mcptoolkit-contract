@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- toc -->
 
 - [[Unreleased]](#unreleased)
+- [[2.4.0-rc.3] - 2026-12-22](#240-rc3---2026-12-22)
 - [[2.4.0-rc.2] - 2026-12-21](#240-rc2---2026-12-21)
 - [[2.4.0-rc.1] - 2026-11-29](#240-rc1---2026-11-29)
 - [[2.3.0] - 2026-11-28](#230---2026-11-28)
@@ -43,14 +44,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0-rc.3] - 2026-12-22
+
 ### Security
 
 - Updated dependency resolutions to address npm audit findings in `cross-spawn`, `semver`, `glob`, and `minimatch`.
 
+### Added
+
+- `migrate` upgrades MCP Description `0.9.0` to `0.9.1`.
+- `dump --omit-schema` leaves `$schema` out of the generated document.
+- `dump --report` records in `runtime.listings` how each primitive list was obtained, and reports advertised lists the server does not implement.
+- `diff` and `compare` warn when a populated list becomes omitted in a `0.9.1` target. The entries are still reported as removed.
+
 ### Changed
 
+- **Breaking:** `dump` writes MCP Description `0.9.1`, using the default rules and `$schema` of the installed `@mcpdesc` libraries (currently a release candidate). Use CLI 2.2.1 for `0.9.0` dumps.
+- `dump` writes `[]` when the server returns an empty list, and omits lists the server does not advertise or implement. A present list is complete for the surface observed at capture time.
+- `dump` accepts servers that return empty prompt `arguments`, which `0.9.0` rejected.
+- **Breaking:** `migrate` takes one step per run, so a `0.9.0` input is now upgraded to `0.9.1` instead of being returned unchanged.
 - Updated Jest and its development dependencies to remove deprecated `glob` and `inflight` packages.
 - Moved CLI release selection guidance to the command reference index instead of embedding the package version in the generated `dump` page.
+- A `$schema` naming an unsupported release candidate now fails with a message that names the candidate and says how to update the document. This applies to RC documents, including `0.9.1-rc.2` dumps once a later CLI drops that candidate.
+
+### Removed
+
+- **Breaking:** `dump --to-version`. Each CLI release writes one format.
 
 ## [2.4.0-rc.2] - 2026-12-21
 

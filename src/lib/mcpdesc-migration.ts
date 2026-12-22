@@ -6,7 +6,7 @@ import {
   type McpDescriptionJsonPatchOperation,
 } from '@mcpdesc/core';
 import type { McpDescDocument } from './mcpdesc-converter.js';
-import { DEFAULT_MIGRATION_VERSION, UNSUPPORTED_07_GUIDANCE, resolveOutputSelection, type SelectionSource } from './mcpdesc-target.js';
+import { MIGRATION_STEPS, OUTPUT_VERSION, UNSUPPORTED_07_GUIDANCE, resolveOutputSelection, type SelectionSource } from './mcpdesc-target.js';
 import { Validator } from './validator.js';
 
 export interface MigrationStep {
@@ -37,8 +37,8 @@ export async function migrateMcpDescription(
   source: McpDescDocument,
   options: { selector?: string; fixes?: readonly McpDescriptionConversionFix[] } = {},
 ): Promise<MigrationResult> {
-  const to = DEFAULT_MIGRATION_VERSION;
   const from = source.mcpdesc;
+  const to = MIGRATION_STEPS.get(from) ?? OUTPUT_VERSION;
   const steps: MigrationStep[] = [];
   const diagnostics: CoreDiagnostic[] = [];
   let selection: ReturnType<typeof resolveOutputSelection> | undefined;
@@ -53,7 +53,7 @@ export async function migrateMcpDescription(
       path: ['mcpdesc'], message: UNSUPPORTED_07_GUIDANCE });
     return { ...report('unsupported'), ok: false };
   }
-  if (!['0.8.0', '0.9.0'].includes(from)) {
+  if (from !== to && !MIGRATION_STEPS.has(from)) {
     diagnostics.push({ code: 'migration-path-undefined', severity: 'error', phase: 'operation', path: [],
       message: `No supported migration path from ${from} to ${to}; downgrades and unsupported upgrades are not implicit.` });
     return { ...report('unsupported'), ok: false };
@@ -71,19 +71,24 @@ export async function migrateMcpDescription(
     return { ...report('invalid-source'), ok: false };
   }
 
-  if (from === '0.8.0' && to === '0.9.0') {
+  if (options.fixes?.length && from !== '0.8.0') {
+    throw new Error('Fixes apply only to the 0.8.0 to 0.9.0 migration step');
+  }
+  if (from !== to) {
     const conversion = convertMcpDescriptionVersion(source, {
-      from: '0.8.0', to, selector: selection.selector as McpDescriptionConversionOptions['selector'], fixes: options.fixes,
+      from, to, fixes: options.fixes,
+      ...(selection.selectorForLibrary
+        ? { selector: selection.selectorForLibrary as McpDescriptionConversionOptions['selector'] }
+        : {}),
     });
     diagnostics.push(...conversion.diagnostics);
-    steps.push({ from: '0.8.0', to, status: conversion.status, diagnostics: conversion.diagnostics });
+    steps.push({ from, to, status: conversion.status, diagnostics: conversion.diagnostics });
     if (!conversion.ok) return { ...report(conversion.status), ok: false };
     return {
       ...report('converted'), ok: true,
       value: conversion.value as unknown as McpDescDocument, patch: conversion.patch,
     };
   }
-  if (options.fixes?.length) throw new Error('Fixes apply only to the 0.8.0 to 0.9.0 migration step');
   const validation = await new Validator().validateData(source, 'mcpdesc', 'data', selection.selector);
   if (!validation.valid) {
     diagnostics.push(...validation.errors.map((issue): CoreDiagnostic => ({

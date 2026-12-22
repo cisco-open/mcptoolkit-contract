@@ -64,9 +64,9 @@ that supports it.
 | `validate` | Check the input under its selected rules. |
 | `document`, `project`, `split` | Process the input under its selected rules, without silently migrating it. |
 | `diff`, `compare` | Resolve each input separately; an explicit selector must work for both inputs. |
-| `dump` | Choose rules for a newly generated document's output format. |
+| `dump` | Write MCP Description 0.9.1; `--selector` can pin its rules. |
 | `convert` | Show historical CLI guidance only; no conversion is performed. |
-| `migrate` | Upgrade to the installed CLI's maintained destination; `--selector` pins destination rules. Source rules are resolved separately. |
+| `migrate` | Upgrade to the next format; `--selector` pins destination rules. Source rules are resolved separately. |
 
 Not every operation supports every format or selector. In particular, validation
 support does not guarantee native projection support. Cross-format comparison
@@ -79,28 +79,35 @@ JSON/YAML output options choose serialization, not the mcpdesc format version.
 analysis artifacts and catalog; they do not select mcpdesc validation rules.
 `completion` and `agents` describe the CLI and do not resolve input documents.
 
-## Output and Migration Defaults
+## Output and Migration
 
-New dumps and `migrate` default to stable `0.9.0`. Use `--to-version 0.8.0` to
-explicitly emit the previous stable format. Dumping or migrating to `0.9.1` is
-not supported. Migrating a `0.9.1` input to `0.9.0` is rejected as a downgrade.
-
-Use `--to-version` on `dump` to choose the output format:
+Each CLI release writes dumps in one format with one exact schema. This checkout
+writes `0.9.1` with the schema of the installed libraries' default selector,
+currently a release candidate. When stable `0.9.1` is available, a later CLI
+release will adopt it. For a stable `0.9.0` dump, use CLI 2.2.1.
 
 ```bash
-# Stable 0.9.0 output by default
-mcpcontract dump --config mcp.json --output stable.yaml
-# Explicitly emit the previous stable format
-mcpcontract dump --config mcp.json --to-version 0.8.0 --output previous.yaml
-# Migrate 0.8.0 input to stable 0.9.0
-mcpcontract migrate previous.yaml --output stable.yaml
+# 0.9.1 output with its $schema
+mcpcontract dump --config mcp.json --output server.yaml
+# Same output without $schema
+mcpcontract dump --config mcp.json --omit-schema --output server.yaml
 ```
 
-Running `migrate` expresses an upgrade to the installed CLI's maintained
-destination. A selector pins its rules, not a different format. `migrate` no
-longer accepts `--to-version`; omit it to use the maintained target. A `0.9.0` input is validated
-under source and destination rules and reported unchanged; no conversion
-between stable specification snapshots is inferred.
+The `$schema` in a dump pins the exact rules used to write it. Release candidate
+documents are not meant to last: a later CLI that no longer supports the
+candidate rejects the document and names it. Update the document's `$schema`,
+or remove it, then validate. Without `$schema`, each reader applies its own
+default rules for `0.9.1`.
+
+`migrate` upgrades one format per run and does not accept `--to-version`:
+
+```bash
+mcpcontract migrate server-0.8.yaml --output server-0.9.0.yaml
+mcpcontract migrate server-0.9.0.yaml --output server-0.9.1.yaml
+```
+
+A `0.9.1` input is validated and returned unchanged. There is no conversion
+back to an earlier format.
 
 Reading or splitting a document preserves its authored identity. Generated or
 migrated schema identities reflect destination rules, with schema omission
@@ -116,10 +123,22 @@ does not guarantee continued support; an
 unsupported explicit or schema-derived pin fails instead of silently adopting
 different rules. Native projection supports `0.9.0` and preview `0.9.1`.
 
-In `0.9.1`, a present non-empty root list asserts completeness in its context.
-Review filtered `split` outputs in their intended context before treating them
-as complete server descriptions. Dump output remains stable-only because a
-capture describes an observed surface, not necessarily a complete list.
+### Lists in 0.9.1
+
+A present `tools`, `resources`, `resourceTemplates`, or `prompts` list is
+complete for the surface the document describes. For a dump, that is the surface
+observed at capture time. It says nothing about other contexts, or about later
+drift between the document and the running server.
+
+| In a dump | Meaning |
+| --- | --- |
+| List with entries | Everything the server listed in this connection |
+| `[]` | The server answered with an empty list |
+| Omitted | The server does not advertise or implement the list; nothing is asserted |
+
+`split` output describes only the selected tools. `diff` and `compare` report
+entries as removed when a populated list becomes omitted, and warn that omission
+means unknown.
 
 Pin the CLI version in automation. Add an explicit selector when exact rule
 behavior matters, particularly when a schema URI is shared. This CLI rejects

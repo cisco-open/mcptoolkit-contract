@@ -107,7 +107,7 @@ pipeline internally):
 | `1` | Guidance mode or invocation error |
 
 `convert` is guidance-only in current releases. It does not read or write
-contract files. Use `migrate` for supported 0.8.0 to 0.9.0 upgrades.
+contract files. Use `migrate` for supported 0.8.0 to 0.9.0 and 0.9.0 to 0.9.1 upgrades.
 
 ### `completion`, `rules`, `agents`
 

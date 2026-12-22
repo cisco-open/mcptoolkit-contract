@@ -8,12 +8,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { parseMcpDescriptionSource } from '@mcpdesc/core';
+import { defaultSpecifications, specificationProvenance } from '@mcpdesc/validator';
 import { ContractDumper } from '../../src/lib/dumper.js';
 import { dumpCommand } from '../../src/commands/dump.js';
 import type { MCPClient } from '../../src/lib/client.js';
 import type { ContractDump, PaginationResult, ServerConfig } from '../../src/lib/types.js';
 
+const outputSelector = defaultSpecifications['0.9.1']!.selector;
+const outputSchema = specificationProvenance[outputSelector].schemaUri;
+
 const emptyPage = <T>(): PaginationResult<T> => ({
+  listing: 'listed',
   items: [],
   paginationDetected: false,
   pagesRetrieved: 0,
@@ -24,13 +29,12 @@ describe('ContractDumper', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it.each([
-    [[], '0.9.0', '0.9.0'],
-    [['--to-version', '0.8.0'], '0.8.0', '0.8.0'],
-    [['--to-version', '0.9.0'], '0.9.0', '0.9.0'],
-    [['--to-version', '0.9.0', '--selector', '0.9.0'], '0.9.0', '0.9.0'],
-    [['--format', 'yaml'], '0.9.0', '0.9.0'],
-    [['--compact'], '0.9.0', '0.9.0'],
-  ] as const)('generates the requested output with flags %j', async (flags, version, selector) => {
+    [[], outputSchema],
+    [['--selector', outputSelector], outputSchema],
+    [['--omit-schema'], undefined],
+    [['--format', 'yaml'], outputSchema],
+    [['--compact'], outputSchema],
+  ])('generates the requested output with flags %j', async (flags: string[], schema: string | undefined) => {
     jest.spyOn(ContractDumper.prototype, 'dump').mockResolvedValue({
       version: '0.3.8',
       dumpDetails: {
@@ -45,10 +49,9 @@ describe('ContractDumper', () => {
     await dumpCommand().parseAsync(['--transport', 'stdio', '--command', 'server', '--quiet', ...flags], { from: 'user' });
     expect(exit).toHaveBeenCalledWith(0);
     const text = output.mock.calls.map(([chunk]) => String(chunk)).join('');
-    expect(parseMcpDescriptionSource(text)).toMatchObject({
-      ok: true,
-      value: { mcpdesc: version, $schema: `https://mcpdesc.org/schema/mcp-description/${selector}.json` },
-    });
+    const parsed = parseMcpDescriptionSource(text);
+    expect(parsed).toMatchObject({ ok: true, value: { mcpdesc: '0.9.1' } });
+    expect((parsed as { value: { $schema?: string } }).value.$schema).toBe(schema);
     expect(text).toMatch(/[^\n]\n$/);
     if (flags.some((flag) => flag === '--format')) expect(text).toContain('- "2026-07-28"');
     if (flags.some((flag) => flag === '--compact')) expect(text.trimEnd()).toBe(JSON.stringify(JSON.parse(text)));
@@ -124,14 +127,14 @@ describe('ContractDumper', () => {
       expect(report.generator.command).toBe('dump');
       expect(report.summary).toMatchObject({ outcome: 'dumped', toolCount: 1, resourceCount: 0 });
       expect(report.runtime).toMatchObject({ protocolVersion: '2025-06-18', pingSupported: true, pingLatencyMs: 12 });
-      expect(report.output.mcpDescriptionVersion).toBe('0.9.0');
+      expect(report.output.mcpDescriptionVersion).toBe('0.9.1');
       expect(exit).toHaveBeenCalledWith(0);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
   });
 
-  it('identifies a prompt with an empty arguments array in validation errors', async () => {
+  it('identifies the prompt in validation errors', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'mcpcontract-invalid-capture-'));
     const reportPath = join(directory, 'report.json');
     jest.spyOn(ContractDumper.prototype, 'dump').mockResolvedValue({
@@ -141,7 +144,7 @@ describe('ContractDumper', () => {
         mcpServerConfig: { transport: 'stdio', command: 'server' }, dumpExecution: {},
       },
       serverInfo: { name: 'capture-test', version: '1.0.0', protocolVersion: '2026-07-28', capabilities: { prompts: {} } },
-      tools: [], resources: [], resourceTemplates: [], prompts: [{ name: 'no-args', arguments: [] }],
+      tools: [], resources: [], resourceTemplates: [], prompts: [{ name: 'no-args', arguments: [], _meta: { 'bad key!': 1 } }],
     } as ContractDump);
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
     const exit = jest.spyOn(process, 'exit').mockImplementation(() => undefined as never);
@@ -151,11 +154,10 @@ describe('ContractDumper', () => {
 
       expect(exit).toHaveBeenCalledWith(1);
       expect(errors.mock.calls.flat().join('\n')).toContain('Prompt: "no-args"');
-      expect(errors.mock.calls.flat().join('\n')).toContain('Captured arguments: []');
       const report = JSON.parse(await readFile(reportPath, 'utf-8'));
       expect(report.summary).toMatchObject({ outcome: 'failed', promptCount: 1 });
       expect(report.runtime.protocolVersion).toBe('2026-07-28');
-      expect(report.capture.prompts).toEqual([{ name: 'no-args', arguments: [] }]);
+      expect(report.capture.prompts).toEqual([{ name: 'no-args', arguments: [], _meta: { 'bad key!': 1 } }]);
       expect(report.findings[0].message).toContain('Prompt: "no-args"');
       expect(report.invocation).toMatchObject({ transport: 'stdio', command: '[redacted]', reportCapture: true });
     } finally {
@@ -219,7 +221,7 @@ describe('ContractDumper', () => {
         const result = message.method === 'initialize'
           ? { protocolVersion: '2025-06-18', capabilities: { prompts: {} }, serverInfo: { name: 'test-server', version: '1.0.0' } }
           : message.method === 'prompts/list'
-            ? { prompts: [{ name: 'no-args', arguments: [] }] }
+            ? { prompts: [{ name: 'no-args', arguments: [], _meta: { 'bad key!': 1 } }] }
             : {};
         response.writeHead(200, { 'Content-Type': 'application/json' });
         response.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
@@ -240,11 +242,11 @@ describe('ContractDumper', () => {
       const wire = JSON.parse(await readFile(wirePath, 'utf-8'));
       expect(exit).toHaveBeenCalledWith(1);
       expect(report.summary).toMatchObject({ outcome: 'failed', captureComplete: true, promptCount: 1 });
-      expect(report.capture.prompts).toEqual([{ name: 'no-args', arguments: [] }]);
+      expect(report.capture.prompts).toEqual([{ name: 'no-args', arguments: [], _meta: { 'bad key!': 1 } }]);
       expect(wire.messages).toEqual(expect.arrayContaining([
         expect.objectContaining({ direction: 'sent', message: expect.objectContaining({ method: 'initialize' }) }),
         expect.objectContaining({ direction: 'sent', message: expect.objectContaining({ method: 'prompts/list' }) }),
-        expect.objectContaining({ direction: 'received', message: expect.objectContaining({ result: { prompts: [{ name: 'no-args', arguments: [] }] } }) }),
+        expect.objectContaining({ direction: 'received', message: expect.objectContaining({ result: { prompts: [{ name: 'no-args', arguments: [], _meta: { 'bad key!': 1 } }] } }) }),
       ]));
       expect(wire.messages.filter((entry: { direction: string; message: { method?: string } }) => entry.direction === 'sent' && entry.message.method === 'initialize')).toHaveLength(1);
       if (protocol === 'auto') {
@@ -253,6 +255,66 @@ describe('ContractDumper', () => {
         ]));
       }
       expect((await stat(wirePath)).mode & 0o777).toBe(0o600);
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('distinguishes empty, unimplemented and unadvertised lists from a live server', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'mcpcontract-listings-'));
+    const reportPath = join(directory, 'report.json');
+    const outputPath = join(directory, 'dump.json');
+    const requested: string[] = [];
+    const server = createServer((request, response) => {
+      if (request.method !== 'POST') {
+        response.writeHead(405).end();
+        return;
+      }
+      let body = '';
+      request.setEncoding('utf8');
+      request.on('data', (chunk: string) => { body += chunk; });
+      request.on('end', () => {
+        const message = JSON.parse(body);
+        if (message.id === undefined) {
+          response.writeHead(202).end();
+          return;
+        }
+        requested.push(message.method);
+        const results: Record<string, unknown> = {
+          initialize: { protocolVersion: '2025-06-18', capabilities: { tools: {}, resources: {} }, serverInfo: { name: 'lists', version: '1.0.0' } },
+          'tools/list': { tools: [{ name: 'lookup', inputSchema: { type: 'object' } }] },
+          'resources/list': { resources: [] },
+        };
+        const result = results[message.method];
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify({
+          jsonrpc: '2.0', id: message.id,
+          ...(result ? { result } : { error: { code: -32601, message: 'Method not found' } }),
+        }));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('No server address');
+    const exit = jest.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+    try {
+      await dumpCommand().parseAsync([
+        '--transport', 'streamable-http', '--url', `http://127.0.0.1:${address.port}/mcp`,
+        '--protocol', 'legacy', '--skip-cors-check', '--quiet', '--output', outputPath, '--report', reportPath,
+      ], { from: 'user' });
+      expect(exit).toHaveBeenCalledWith(0);
+      const dump = JSON.parse(await readFile(outputPath, 'utf-8'));
+      expect(dump.tools).toHaveLength(1);
+      expect(dump.resources).toEqual([]);
+      expect(dump).not.toHaveProperty('resourceTemplates');
+      expect(dump).not.toHaveProperty('prompts');
+      expect(requested).not.toContain('prompts/list');
+      const report = JSON.parse(await readFile(reportPath, 'utf-8'));
+      expect(report.runtime.listings).toEqual({
+        tools: 'listed', resources: 'listed', resourceTemplates: 'not-implemented', prompts: 'not-advertised',
+      });
+      expect(report.findings).toEqual([expect.objectContaining({ code: 'LIST_NOT_IMPLEMENTED', severity: 'info' })]);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
       await rm(directory, { recursive: true, force: true });
