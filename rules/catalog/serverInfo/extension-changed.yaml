@@ -1,0 +1,35 @@
+changeType: extension-changed
+category: serverInfo
+version: 1.0.0
+title: Extension Changed
+description: |
+  Detects a change to the payload of an advertised MCP extension. Its
+  extension-specific compatibility cannot be determined automatically.
+variants:
+  - id: extension-changed-review
+    breaking: true
+    severity: major
+    message: Changing an extension may affect clients that depend on it
+    rationale: Extension-specific semantics are unknown; review the change
+    examples:
+      pass:
+        - name: Extension payload changed
+          description: A changed extension payload requires compatibility review
+          change:
+            id: 550e8400-e29b-41d4-a716-446655444010
+            category: serverInfo
+            changeType: extension-changed
+            path: serverInfo.capabilities.extensions[example]
+            description: Server extension example was changed
+            from: {version: 1}
+            to: {version: 2}
+          expectedResult:
+            breaking: true
+            severity: major
+      fail: []
+relatedRules:
+  - capability-added
+  - capability-removed
+tags:
+  - server-info
+  - capabilities

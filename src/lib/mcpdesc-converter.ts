@@ -419,7 +419,7 @@ export function mcpDescriptionToContractDump(doc: McpDescDocument): ContractDump
       ...(doc.info.icons && (doc.info.icons as unknown[]).length > 0 && { icons: doc.info.icons as Icon[] }),
       protocolVersion: doc.info.protocolVersion || doc.protocolVersions?.[0] || dumpExecution.mcpProtocolUsed,
       capabilities: inferCapabilities(doc),
-      instructions: doc.instructions || meta?.runtimeObservations?.instructions,
+      instructions: doc.instructions ?? meta?.runtimeObservations?.instructions,
     },
     tools: (doc.tools || []) as ContractDump['tools'],
     resources: (doc.resources || []) as ContractDump['resources'],

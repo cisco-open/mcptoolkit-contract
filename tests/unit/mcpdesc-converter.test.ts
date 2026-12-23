@@ -55,6 +55,12 @@ function minimalDump(overrides: Partial<ContractDump> = {}): ContractDump {
 }
 
 describe('mcpdesc-converter', () => {
+  it('preserves empty instructions instead of falling back to runtime observations', () => {
+    const doc = contractDumpToMcpDescription(minimalDump());
+    doc.instructions = '';
+    expect(mcpDescriptionToContractDump(doc).serverInfo.instructions).toBe('');
+  });
+
   describe('McpDescTag interface (v0.7.0 flat tags)', () => {
     it('should accept flat tags without nested tags property', () => {
       const tag: McpDescTag = { name: 'api', description: 'API operations' };

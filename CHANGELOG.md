@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- toc -->
 
 - [[Unreleased]](#unreleased)
+- [[2.4.0-rc.4] - 2026-12-23](#240-rc4---2026-12-23)
 - [[2.4.0-rc.3] - 2026-12-22](#240-rc3---2026-12-22)
 - [[2.4.0-rc.2] - 2026-12-21](#240-rc2---2026-12-21)
 - [[2.4.0-rc.1] - 2026-11-29](#240-rc1---2026-11-29)
@@ -43,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- tocstop -->
 
 ## [Unreleased]
+
+## [2.4.0-rc.4] - 2026-12-23
+
+### Fixed
+
+- `diff` and `compare` report extension additions, removals and changes, completion capability changes, and server instruction changes. Extension changes are conservatively classified as breaking; instruction changes require human review.
 
 ## [2.4.0-rc.3] - 2026-12-22
 

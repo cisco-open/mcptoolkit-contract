@@ -1,0 +1,31 @@
+changeType: instructions-changed
+category: serverInfo
+version: 1.0.0
+title: Server Instructions Changed
+description: |
+  Detects added, removed, or modified server instructions. Their effect on
+  client behavior requires human review and cannot be inferred from text alone.
+variants:
+  - id: instructions-changed-review
+    breaking: false
+    severity: info
+    message: Server instructions changed; review their impact on clients
+    rationale: Instruction text can change client behavior, but its compatibility cannot be determined automatically
+    examples:
+      pass:
+        - name: Instructions changed
+          description: Changed instructions require human compatibility review
+          change:
+            id: 550e8400-e29b-41d4-a716-446655444011
+            category: serverInfo
+            changeType: instructions-changed
+            path: serverInfo.instructions
+            description: Server instructions changed
+            from: Old instructions
+            to: New instructions
+          expectedResult:
+            breaking: false
+            severity: info
+      fail: []
+tags:
+  - server-info
