@@ -648,6 +648,13 @@ export class RulesEngine {
    * Determine impact level based on change characteristics
    */
   private assessImpact(change: AnnotatedChange): AnnotatedChange['impact'] {
+    if (change.changeType === 'instructions-changed') {
+      return {
+        level: 'medium',
+        affectedUsers: 'Clients relying on server instructions; review the change'
+      };
+    }
+
     // High impact: Breaking changes, deletions
     if (change.breaking || change.changeType.includes('-deleted') || change.changeType.includes('-removed')) {
       return {

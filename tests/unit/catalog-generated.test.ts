@@ -1048,6 +1048,54 @@ describe('serverInfo - Auto-generated Catalog Tests', () => {
 
   });
 
+  describe('extension-changed', () => {
+    it('A changed extension payload requires compatibility review [pass]', () => {
+      const change: Change = {
+        id: 'test-serverInfo-extension-changed-0',
+        category: 'serverInfo',
+        changeType: 'extension-changed',
+        path: 'test.path',
+        description: 'A changed extension payload requires compatibility review',
+        from: {"version":1},
+        to: {"version":2},
+      };
+
+      const engine = new RulesEngine('rules/breaking-changes.yaml');
+      const results = engine.applyRules([change]);
+
+      expect(results).toHaveLength(1);
+      const result = results[0];
+
+      expect(result.breaking).toBe(true);
+      expect(result.severity).toBeDefined();
+    });
+
+  });
+
+  describe('instructions-changed', () => {
+    it('Changed instructions require human compatibility review [pass]', () => {
+      const change: Change = {
+        id: 'test-serverInfo-instructions-changed-0',
+        category: 'serverInfo',
+        changeType: 'instructions-changed',
+        path: 'test.path',
+        description: 'Changed instructions require human compatibility review',
+        from: "Old instructions",
+        to: "New instructions",
+      };
+
+      const engine = new RulesEngine('rules/breaking-changes.yaml');
+      const results = engine.applyRules([change]);
+
+      expect(results).toHaveLength(1);
+      const result = results[0];
+
+      expect(result.breaking).toBe(false);
+      expect(result.severity).toBeDefined();
+    });
+
+  });
+
   describe('protocol-version-changed', () => {
     it('Upgrading protocol version is breaking [pass]', () => {
       const change: Change = {

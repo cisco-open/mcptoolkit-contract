@@ -100,6 +100,7 @@ export interface Dump {
     description?: string;
     websiteUrl?: string;
     icons?: unknown[];
+    instructions?: string;
     protocolVersion: string;
     capabilities?: {
       tools?: { listChanged?: boolean };
@@ -238,6 +239,18 @@ export class Differ {
       toDump.serverInfo
     );
     changes.push(...capabilityChanges);
+
+    if (fromDump.serverInfo.instructions !== toDump.serverInfo.instructions) {
+      changes.push({
+        id: uuidv4(),
+        category: 'serverInfo',
+        changeType: 'instructions-changed',
+        path: 'serverInfo.instructions',
+        description: 'Server instructions changed; review their impact on clients',
+        from: fromDump.serverInfo.instructions ?? null,
+        to: toDump.serverInfo.instructions ?? null
+      });
+    }
 
     // Compare tools
     const toolChanges = this.compareTools(fromDump.tools, toDump.tools);
@@ -693,7 +706,27 @@ export class Differ {
     const toCaps = toServerInfo.capabilities || {};
 
     // Check each capability category (tools, resources, prompts, etc.)
-    const categories = ['tools', 'resources', 'prompts', 'resourceTemplates', 'logging', 'experimental'];
+    const categories = ['tools', 'resources', 'prompts', 'resourceTemplates', 'logging', 'experimental', 'completions'];
+
+    const fromExtensions = fromCaps.extensions ?? {};
+    const toExtensions = toCaps.extensions ?? {};
+    for (const name of new Set([...Object.keys(fromExtensions), ...Object.keys(toExtensions)])) {
+      const hadExtension = Object.hasOwn(fromExtensions, name);
+      const hasExtension = Object.hasOwn(toExtensions, name);
+      const fromValue = fromExtensions[name];
+      const toValue = toExtensions[name];
+      if (hadExtension && hasExtension && jsonEqual(fromValue, toValue)) continue;
+      const action = !hadExtension ? 'added' : !hasExtension ? 'removed' : 'changed';
+      changes.push({
+        id: uuidv4(),
+        category: 'serverInfo',
+        changeType: action === 'changed' ? 'extension-changed' : `capability-${action}`,
+        path: `serverInfo.capabilities.extensions[${name}]`,
+        description: `Server extension '${name}' was ${action}`,
+        from: hadExtension ? fromValue : null,
+        to: hasExtension ? toValue : null
+      });
+    }
 
     for (const category of categories) {
       const fromCat = fromCaps[category];
@@ -741,15 +774,15 @@ export class Differ {
           const toValue = toCat[prop];
 
           // Property value changed
-          if (fromValue !== toValue) {
+          if (!jsonEqual(fromValue, toValue)) {
             changes.push({
               id: uuidv4(),
               category: 'serverInfo',
               changeType: 'capability-property-changed',
               path: `serverInfo.capabilities.${category}.${prop}`,
               description: `Server capability '${category}.${prop}' changed from ${fromValue} to ${toValue}`,
-              from: fromValue,
-              to: toValue
+              from: fromValue ?? null,
+              to: toValue ?? null
             });
           }
         }
