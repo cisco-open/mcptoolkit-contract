@@ -165,7 +165,7 @@ Selector policy and the CLI support set are centralized in
 explicit selector wins over recognized same-format schema identity, then the
 maintained format default applies. Shared 0.8.0 identity selects the maintained
 revision; the 0.9.0 identity selects the stable specification. Core and
-validator are pinned at 0.14.0-rc.3 / 0.15.0-rc.3 to support 0.9.1 preview
+validator are pinned at 0.14.0 / 0.15.0 to support stable 0.9.1
 processing; schema-less 0.9.1 inputs use the libraries' configured default.
 
 Generation writes a single format, `0.9.1`, with the `$schema` of the libraries'
@@ -190,11 +190,10 @@ Update the README compatibility table when defaults or support change. See the
 
 Rules that are easy to get wrong:
 
-- **Use the format, not an RC.** Set `mcpdesc` to `0.9.1` and omit the selector
-  when calling core or validator; they apply their default for that format.
-  `0.9.1` is a format, not a selector, until its stable release. In tests, read
-  `defaultSpecifications` and `specificationProvenance` instead of writing an RC
-  selector or schema URI.
+- **Use the stable format.** Set `mcpdesc` to `0.9.1` and omit the selector
+  when calling core or validator unless an explicit or schema-derived selection
+  is needed. Their default selector is stable `0.9.1`. Retired RC.2 schema pins
+  require an older CLI or a reviewed update to the stable identity.
 - **List completeness always has a scope.** A present 0.9.1 root list is
   complete for the surface the document describes. For a dump, that is the
   surface observed at capture time. It is not a claim about other contexts or

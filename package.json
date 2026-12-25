@@ -48,8 +48,8 @@
   },
   "dependencies": {
     "@inquirer/prompts": "^8.5.2",
-    "@mcpdesc/core": "0.14.0-rc.3",
-    "@mcpdesc/validator": "0.15.0-rc.3",
+    "@mcpdesc/core": "0.14.0",
+    "@mcpdesc/validator": "0.15.0",
     "@modelcontextprotocol/client": "2.3.1",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",

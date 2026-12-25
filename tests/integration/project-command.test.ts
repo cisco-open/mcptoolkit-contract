@@ -110,7 +110,7 @@ describe('project command', () => {
     expect(JSON.parse(native)).toMatchObject({ name: 'lookup', description: 'Modern' });
   });
 
-  it('processes unpinned 0.9.1 preview input across document commands', async () => {
+  it('processes unpinned stable 0.9.1 input across document commands', async () => {
     const { $schema, ...document } = draftDocument;
     await writeFile(input, JSON.stringify({ ...document, mcpdesc: '0.9.1',
       tools: document.tools.map((tool) => ({ ...tool, name: 'platform-identity_lookup' })),
@@ -140,7 +140,18 @@ describe('project command', () => {
     expect(dump.stderr).toContain("unknown option '--to-version'");
   }, 20_000);
 
-  it('compares schema-less preview and stable inputs without changing their identities', async () => {
+  it('rejects retired 0.9.1 RC.2 schema pins with update guidance', async () => {
+    await writeFile(input, JSON.stringify({
+      ...draftDocument, mcpdesc: '0.9.1',
+      $schema: 'https://mcpdesc.org/schema/mcp-description/0.9.1-rc.2.json',
+    }));
+    const result = spawnSync(process.execPath, ['build/index.js', 'validate', input], { encoding: 'utf-8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('0.9.1-rc.2 is not supported');
+    expect(result.stdout).toContain('https://mcpdesc.org/schema/mcp-description/0.9.1.json');
+  });
+
+  it('compares schema-less 0.9.1 and 0.9.0 inputs without changing their identities', async () => {
     const { $schema, ...document } = draftDocument;
     const stable = join(directory, 'stable.json');
     await writeFile(stable, JSON.stringify(document));

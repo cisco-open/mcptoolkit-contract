@@ -17,7 +17,7 @@ identities, then maintained defaults. See [Versions and Selectors](docs/versions
 
 ## MCP Description compatibility
 
-Dumps use MCP Description `0.9.1`, currently a release candidate. `migrate`
+Dumps from this checkout use stable MCP Description `0.9.1`. `migrate`
 upgrades one format per run: `0.8.0` to `0.9.0`, or `0.9.0` to `0.9.1`.
 The other document commands accept `0.8.0`, `0.9.0`, and `0.9.1` input.
 Format versions, server versions, MCP protocol revisions, CLI versions, and selectors
@@ -26,7 +26,7 @@ are separate concepts.
 | Channel | Package | MCP Description support |
 | --- | --- | --- |
 | Stable | `latest`, currently `2.2.1` | 0.9.0 dumps; 0.9.0 and 0.8.0 input |
-| Preview | `next`, this checkout | 0.9.1 dumps; 0.9.1, 0.9.0, and 0.8.0 input |
+| Development | This checkout | Stable 0.9.1 dumps; 0.9.1, 0.9.0, and 0.8.0 input |
 | Historical bridge | `2.0.5` | 0.7.0 to 0.8.0 guidance and conversion workflow |
 | Historical format | `1.2.4` | 0.7.0 processing |
 

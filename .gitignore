@@ -51,3 +51,6 @@ test-*.js
 # Playground (ignore all contents except README)
 tests/playground/*
 !tests/playground/README.md
+
+# External AI Review
+audit

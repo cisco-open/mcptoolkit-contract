@@ -45,6 +45,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-25
+
+### Changed
+
+- Adopted stable MCP Description 0.9.1 with `@mcpdesc/core` 0.14.0 and
+  `@mcpdesc/validator` 0.15.0. Dumps and migrations use the final rules and
+  schema. The CLI rejects retired 0.9.1 RC.2 schema pins; update or remove the
+  schema identity and validate under the final rules, or use CLI 2.4.0-rc.4
+  to process unchanged RC.2 documents.
+
 ## [2.4.0-rc.4] - 2026-12-23
 
 ### Fixed
