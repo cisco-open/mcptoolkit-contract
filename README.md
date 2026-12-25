@@ -3,7 +3,7 @@
 The `mcpcontract` CLI exports the observed surface of live MCP servers as MCP Description documents, and lets you create changelogs, detect breaking changes, and generate documentation.
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Status: pre-release](https://img.shields.io/badge/status-2.4.0--rc.4-orange.svg)](CHANGELOG.md)
+[![Status: release](https://img.shields.io/badge/status-2.4.0-brightgreen.svg)](CHANGELOG.md)
 [![Node.js: >=22.x](https://img.shields.io/badge/Node.js-%3E%3D22.x-brightgreen.svg)](https://nodejs.org/)
 [![mcpdesc](https://img.shields.io/badge/mcpdesc-0.9.1-blue.svg)](https://mcpdesc.org)
 
@@ -17,7 +17,7 @@ identities, then maintained defaults. See [Versions and Selectors](docs/versions
 
 ## MCP Description compatibility
 
-Dumps use MCP Description `0.9.1`, currently a release candidate. `migrate`
+Dumps from this release use stable MCP Description `0.9.1`. `migrate`
 upgrades one format per run: `0.8.0` to `0.9.0`, or `0.9.0` to `0.9.1`.
 The other document commands accept `0.8.0`, `0.9.0`, and `0.9.1` input.
 Format versions, server versions, MCP protocol revisions, CLI versions, and selectors
@@ -25,8 +25,8 @@ are separate concepts.
 
 | Channel | Package | MCP Description support |
 | --- | --- | --- |
-| Stable | `latest`, currently `2.2.1` | 0.9.0 dumps; 0.9.0 and 0.8.0 input |
-| Preview | `next`, this checkout | 0.9.1 dumps; 0.9.1, 0.9.0, and 0.8.0 input |
+| Stable | `2.4.0` | 0.9.1 dumps; 0.9.1, 0.9.0, and 0.8.0 input |
+| Previous stable | `2.2.1` | 0.9.0 dumps; 0.9.0 and 0.8.0 input |
 | Historical bridge | `2.0.5` | 0.7.0 to 0.8.0 guidance and conversion workflow |
 | Historical format | `1.2.4` | 0.7.0 processing |
 
@@ -37,7 +37,7 @@ selection rules and [MCP schemas](docs/users/reference/schemas.md) for artifact 
 ## 🚀 Quick Start
 
 ```bash
-# Install the current stable CLI (0.9.0 support; see the compatibility table)
+# Install the current stable CLI (see the compatibility table)
 npm install -g @cisco_open/mcptoolkit-contract
 
 # Verify installation

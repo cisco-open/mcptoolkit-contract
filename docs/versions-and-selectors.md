@@ -1,6 +1,6 @@
 # Versions and Selectors User Guide
 
-This guide describes this checkout, including unreleased preview support.
+This guide describes this checkout, including stable 0.9.1 support.
 Historical releases retain their documented behavior. Check your installed
 CLI's `--help` and release compatibility guidance before relying on an option
 or supported selector.
@@ -82,9 +82,8 @@ analysis artifacts and catalog; they do not select mcpdesc validation rules.
 ## Output and Migration
 
 Each CLI release writes dumps in one format with one exact schema. This checkout
-writes `0.9.1` with the schema of the installed libraries' default selector,
-currently a release candidate. When stable `0.9.1` is available, a later CLI
-release will adopt it. For a stable `0.9.0` dump, use CLI 2.2.1.
+writes stable `0.9.1` with the schema of the installed libraries' default
+selector. For a stable `0.9.0` dump, use CLI 2.2.1.
 
 ```bash
 # 0.9.1 output with its $schema
@@ -94,10 +93,11 @@ mcpcontract dump --config mcp.json --omit-schema --output server.yaml
 ```
 
 The `$schema` in a dump pins the exact rules used to write it. Release candidate
-documents are not meant to last: a later CLI that no longer supports the
-candidate rejects the document and names it. Update the document's `$schema`,
-or remove it, then validate. Without `$schema`, each reader applies its own
-default rules for `0.9.1`.
+documents are not meant to last: this CLI rejects `0.9.1-rc.2` and names it.
+Update the document's `$schema` to the stable 0.9.1 URI, or remove it, then
+validate and review the result under the final rules. Without `$schema`, each
+reader applies its own default rules for `0.9.1`. Use CLI 2.4.0-rc.4 to
+process an unchanged RC.2 document under its original rules.
 
 `migrate` upgrades one format per run and does not accept `--to-version`:
 
@@ -118,10 +118,10 @@ actually used and whether selection was explicit, schema-derived, or default.
 
 CLI support is intentionally narrower than the underlying libraries. This
 checkout supports original `0.8.0`, its maintained revision, stable `0.9.0`,
-and preview format `0.9.1`. Older snapshots are not supported. A recognized URI
+and stable `0.9.1`. Older snapshots are not supported. A recognized URI
 does not guarantee continued support; an
 unsupported explicit or schema-derived pin fails instead of silently adopting
-different rules. Native projection supports `0.9.0` and preview `0.9.1`.
+different rules. Native projection supports `0.9.0` and `0.9.1`.
 
 ### Lists in 0.9.1
 

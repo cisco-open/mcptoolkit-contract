@@ -3,7 +3,7 @@ import { defaultSpecifications } from '@mcpdesc/validator';
 import { resolveMcpDescriptionSelection, resolveOutputSelection } from '../../src/lib/mcpdesc-target.js';
 
 const schema = (selector: string) => `https://mcpdesc.org/schema/mcp-description/${selector}.json`;
-const previewSelector = defaultSpecifications['0.9.1']!.selector;
+const stableSelector = defaultSpecifications['0.9.1']!.selector;
 
 describe('MCP Description selector policy', () => {
   it('uses maintained defaults only when neither schema nor selector is supplied', () => {
@@ -11,10 +11,11 @@ describe('MCP Description selector policy', () => {
       selector: '0.9.0', source: 'default', defaulted: true,
     });
     expect(resolveMcpDescriptionSelection({ mcpdesc: '0.8.0' }).selector).toBe('0.8.0-rev.20261021');
+    expect(stableSelector).toBe('0.9.1');
     expect(resolveMcpDescriptionSelection({ mcpdesc: '0.9.1' })).toMatchObject({
-      selector: previewSelector, selectorForLibrary: undefined, source: 'default', defaulted: true,
+      selector: stableSelector, selectorForLibrary: undefined, source: 'default', defaulted: true,
     });
-    expect(resolveOutputSelection()).toMatchObject({ selector: previewSelector, source: 'default' });
+    expect(resolveOutputSelection()).toMatchObject({ selector: stableSelector, source: 'default' });
   });
 
   it('pins the maintained schema identity', () => {
@@ -23,13 +24,13 @@ describe('MCP Description selector policy', () => {
       .toMatchObject({ selector, source: 'schema-derived', defaulted: false });
   });
 
-  it('handles preview schema identity and explicit selection', () => {
-    const document = { mcpdesc: '0.9.1', $schema: schema(previewSelector) };
+  it('handles stable schema identity and explicit selection', () => {
+    const document = { mcpdesc: '0.9.1', $schema: schema(stableSelector) };
     expect(resolveMcpDescriptionSelection(document)).toMatchObject({
-      selector: previewSelector, selectorForLibrary: previewSelector, source: 'schema-derived',
+      selector: stableSelector, selectorForLibrary: stableSelector, source: 'schema-derived',
     });
-    expect(resolveMcpDescriptionSelection(document, previewSelector)).toMatchObject({
-      selector: previewSelector, selectorForLibrary: previewSelector, source: 'explicit',
+    expect(resolveMcpDescriptionSelection(document, stableSelector)).toMatchObject({
+      selector: stableSelector, selectorForLibrary: stableSelector, source: 'explicit',
     });
     expect(() => resolveMcpDescriptionSelection(document, '0.9.0')).toThrow();
     expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.1', $schema: schema('0.9.1-draft.1') })).toThrow();
@@ -62,8 +63,8 @@ describe('MCP Description selector policy', () => {
     expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.7.0' })).toThrow('CLI 2.0.5');
   });
 
-  it.each(['0.9.1-rc.1', '0.9.1-rc.999'])('names the unsupported release candidate %s', (candidate) => {
+  it.each(['0.9.1-rc.1', '0.9.1-rc.2', '0.9.1-rc.999'])('names the unsupported release candidate %s', (candidate) => {
     expect(() => resolveMcpDescriptionSelection({ mcpdesc: '0.9.1', $schema: schema(candidate) }))
-      .toThrow(`MCP Description ${candidate} is not supported by this CLI. Update the document: set $schema to ${schema(previewSelector)}`);
+      .toThrow(`MCP Description ${candidate} is not supported by this CLI. Update the document: set $schema to ${schema(stableSelector)}`);
   });
 });

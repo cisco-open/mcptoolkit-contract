@@ -1,7 +1,7 @@
 # Versions and Selectors: CLI Policy & Design
 
 Status: this document describes the policy in this checkout, including
-0.9.1 release-candidate output. Historical CLI releases retain their
+stable 0.9.1 output. Historical CLI releases retain their
 documented behavior.
 
 For the user-facing summary, see [Versions and Selectors](../../versions-and-selectors.md).
@@ -187,7 +187,7 @@ be rewritten for this.
 ## Support Lifecycle and Maintenance
 
 The CLI intentionally exposes a narrower support set than core and validator.
-This checkout supports stable 0.9.0 and preview format 0.9.1. The installed
+This checkout supports stable 0.9.0 and stable 0.9.1. The installed
 libraries own the default selector for schema-less 0.9.1 input; underlying
 library availability does not imply CLI operation support. Users needing
 retired rules must pin a former CLI release that supports them.
@@ -213,7 +213,7 @@ and files retain exactly one final LF. Do not silently drop non-JSON runtime
 values to make serialization succeed.
 
 This checkout supports original stable `0.8.0`, its maintained revision, stable
-`0.9.0`, and preview format `0.9.1`. Older snapshots are not exposed even when
+`0.9.0`, and stable `0.9.1`. Older snapshots are not exposed even when
 historical packages support them. Native projection supports `0.9.0` and
 `0.9.1`. For schema-less `0.9.1`, omit selector arguments to core and validator;
 this lets the libraries advance their default without a CLI code change.

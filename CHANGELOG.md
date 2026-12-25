@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- toc -->
 
 - [[Unreleased]](#unreleased)
+- [[2.4.0] - 2026-12-25](#240---2026-12-25)
 - [[2.4.0-rc.4] - 2026-12-23](#240-rc4---2026-12-23)
 - [[2.4.0-rc.3] - 2026-12-22](#240-rc3---2026-12-22)
 - [[2.4.0-rc.2] - 2026-12-21](#240-rc2---2026-12-21)
@@ -44,6 +45,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- tocstop -->
 
 ## [Unreleased]
+
+## [2.4.0] - 2026-12-25
+
+### Changed
+
+- Adopted stable MCP Description 0.9.1 with `@mcpdesc/core` 0.14.0 and
+  `@mcpdesc/validator` 0.15.0. Dumps and migrations use the final rules and
+  schema. The CLI rejects retired 0.9.1 RC.2 schema pins; update or remove the
+  schema identity and validate under the final rules, or use CLI 2.4.0-rc.4
+  to process unchanged RC.2 documents.
 
 ## [2.4.0-rc.4] - 2026-12-23
 
@@ -780,7 +791,10 @@ This release consolidates pre-1.0 development into a single, stable v1.0 line. P
 - License: Apache-2.0
 - Repository: `github.com/cisco-open/mcptoolkit-contract`
 
-[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.2...HEAD
+[Unreleased]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.4...v2.4.0
+[2.4.0-rc.4]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.3...v2.4.0-rc.4
+[2.4.0-rc.3]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.2...v2.4.0-rc.3
 [2.4.0-rc.2]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.4.0-rc.1...v2.4.0-rc.2
 [2.4.0-rc.1]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.3.0...v2.4.0-rc.1
 [2.3.0]: https://github.com/cisco-open/mcptoolkit-contract/compare/v2.2.1...v2.3.0

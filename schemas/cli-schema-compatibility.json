@@ -3,6 +3,18 @@
   "description": "Maps CLI versions to compatible schema versions - append new entries on release",
   "compatibility": [
     {
+      "cliVersion": "2.4.0",
+      "releaseDate": "2026-12-25",
+      "schemas": {
+        "mcp-description": "0.9.1",
+        "x-cisco-metadata": "read-only 0.2.0",
+        "diff": "1.0.0",
+        "breaking": "2.0.0",
+        "split": "1.0.0"
+      },
+      "notes": "Dumps use stable 0.9.1 rules. Accepts 0.8.0, 0.9.0 and 0.9.1 input; native projection requires 0.9.0 or 0.9.1. Migrates one step per run: 0.8.0 to 0.9.0, or 0.9.0 to 0.9.1. Retired 0.9.1 RC.2 schema pins require review and update, or CLI 2.4.0-rc.4. Use CLI 2.2.1 for 0.9.0 dumps."
+    },
+    {
       "cliVersion": "2.4.0-rc.3",
       "releaseDate": "2026-12-22",
       "schemas": {
